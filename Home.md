@@ -2,22 +2,28 @@
 
 ## Back-End
 
-**Prototipação:**
+### Prototipação
 
-Para fazer a prototipação do back-end, vamos recorer ao uso de fluxogramas, para visualizarmos possíveis inconsistencias de lógica, possíveis problemas ou melhorias.
+Para a prototipação do back-end, utilizaremos fluxogramas para identificar inconsistências lógicas, problemas e melhorias.
 
-Quanto aos fluxogramas, usaremos o 
+Usaremos o Diagrama de Classes UML para modelar classes e aspectos relacionados ao código do back-end do projeto.
 
-**Código:**
+### Código
 
-Nós vamos usa para o back-end a linguagem PHP, devido a sua facilidade com conexões e gerenciamento com outros serviços.
+Para o back-end, adotaremos a linguagem PHP, que facilita conexões e gerenciamento com outros serviços.
 
 ## Front-End
 
-**Design;:**
+### Design
 
-Vamos usar a Ferramenta Figma para fazer toda a prototipação, desde o wireframe até a prototipação e mockup.
+Utilizaremos a ferramenta Figma para a prototipação, desde o wireframe até o mockup.
 
-**Código:**
+### Código
 
-Para o desenvolvimento do _código_ Front-End, usaremos o framework **Shadcn**, um framework para ReactJS que usa o framework NextJS. Esse framework vai facilitar o uso de componentes front-end pré prontos.
+Para o desenvolvimento do front-end, usaremos o framework **Shadcn**, que é baseado em ReactJS e NextJS. Esse framework facilita o uso de componentes pré-prontos.
+
+### Prototipação
+
+Além disso, utilizaremos fluxogramas para visualizar a estrutura do front-end de forma mais ampla. O Diagrama de Casos de Uso nos ajudará a analisar as interações dos usuários com a aplicação.
+
+Não utilizaremos outros diagramas, como o Diagrama de Classes UML, pois lidamos com um framework que já possui muito código pronto. O Diagrama de Casos de Uso, junto com outras ferramentas, atenderá nossas necessidades relacionadas ao front-end.
