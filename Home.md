@@ -24,6 +24,8 @@ Para armazenamento de dados e informações que a aplicação gerará e consumir
 
 Utilizaremos a ferramenta _Figma_ para a prototipação, desde o wireframe até o mockup.
 
+
+
 ### Código
 
 Para o desenvolvimento do front-end, usaremos o framework _Shadcn_, que é baseado em _ReactJS_ e _NextJS_. Esse framework facilita o uso de componentes pré-prontos.
