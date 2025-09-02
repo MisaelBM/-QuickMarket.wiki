@@ -24,7 +24,7 @@ Para armazenamento de dados e informações que a aplicação gerará e consumir
 
 Utilizaremos a ferramenta _Figma_ para a prototipação, desde o wireframe até o mockup.
 
-Falamos mais sobre o design do projeto em outra página: [Design](url)
+Falamos mais sobre o design do projeto em outra página: [Design](https://github.com/MisaelBM/-QuickMarket/wiki/Design)
 
 ### Código
 
