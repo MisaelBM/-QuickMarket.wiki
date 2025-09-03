@@ -53,14 +53,19 @@ Esta documentação define as diretrizes visuais para o projeto [Nome], garantin
 
 > OBS: Para destacar conteúdo em meio à fonte Lato, podemos recorrer a cor, tamanho ou bold da fonte, por exemplo, sempre respeitando o bom uso da hierarquia.
 
-## 4. Ferramentas
+## 4. Páginas
+
+- **Home**: Página primária que aparecerá ao visitar a aplicação.
+- **Lista de Restaurantes**: Exibe uma lista de restaurantes recomendados com base no endereço, categorias, promoções e opções de busca.
+- ****:
+
+## 5. Ferramentas
 
 - **Figma**: Usado para prototipagem, criação de componentes e handoff para desenvolvedores.
-- - Acesso: Disponível na equipe [Nome da Equipe] no Figma. Contate [Responsável] para permissões.
 
-## 5. Logo do projeto 
+## 6. Logo do projeto 
 <img alt="Image" src="https://github.com/user-attachments/assets/e7a31fbf-1da4-4f31-b0a7-365c84530d14" />
 
-## 6. Manutenção
+## 7. Manutenção
 - **Responsável**: [Nome].
 - **Última Atualização**: 03/09/2025, v1.0.
