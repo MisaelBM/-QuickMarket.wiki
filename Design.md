@@ -1,46 +1,66 @@
-# Paleta de cores:
+# Documentação do Projeto **Quick Market**
 
-**Cores principais**: Verde e Azul.
+## 1. Introdução
+Esta documentação define as diretrizes visuais para o projeto [Nome], garantindo consistência, acessibilidade e uma experiência de usuário envolvente.
 
-## Cores Primárias
+## 2. Paleta de cores
 
-- ​ _Verde_ (#BFE446): Um verde vibrante e natural, perfeito para botões de ação (como "Adicionar ao Carrinho") e destaques. Ele transmite energia e saúde, ideal para produtos frescos.
+> **Cores principais**: Verde e Azul.
 
-- ​ _Azul_ (#2196F3): Um azul claro e amigável. Use-o para elementos de navegação, ícones e a barra de topo do aplicativo. Ele traz a sensação de tecnologia, eficiência e confiança.
+### 2.1 Cores Primárias
 
--  _​Branco_ (#FFFFFF): Use o branco como cor de fundo principal para criar um design limpo, organizado e com bastante espaço. Isso faz com que os produtos se destaquem e o aplicativo pareça mais rápido.
+- ​**Verde (#BFE446)**
+- - Uso principal: Botões de ação, destaques
+- - Observações: 
+- **Azul (#2196F3)**
+- - Uso principal: Navegação, ícones, barra de topo.
+- - Observações: 
+- **Branco (#FFFFFF)**
+- - Uso principal: Fundo principal.
+- - Observações: 
 
-## Cores Secundárias
+### 2.2 Cores Secundárias
 
-- ​ _Verde Escuro_ (#B8D943): Um verde mais suave que pode ser usado para fundos de cards de produtos ou para realçar itens em promoção.
+- **Verde Escuro (#B8D943)**: Fundos de cards ou promoções.
+- **Amarelo (#FAF222)**: Detalhes vibrantes ou chamadas de atenção.
+- **Preto (Texto) (#141414)**: Textos com alta legibilidade.
 
-- _Amarelo_ (#FAF222): Usado para detalhes vibrantes ou chamadas de atenção sutis.
+### 2.3 Cores Semânticas
 
-- _Preto (Texto)_ (#141414): Aplicado em textos para alta legibilidade.
+- **Vermelho (#E1312C)**: Erros (ex.: “E-mail inválido”).
+- **Laranja (#F2A031)**: Avisos (ex.: “Carrinho expira em 10 minutos”).
+- **Verde (#BFE446)**: Sucesso (ex.: “Compra finalizada”).
+- **Azul (#2196F3)**: Feedback informativo.
+- **Cinza (#D8D4CD)**: Informações secundárias.
 
-## Cores Semânticas
+## 3. Tipografia
 
-- _Vermelho (Error/Perigo)_ (#E1312C): Usado para alertar sobre erros ou ações críticas, como exclusão de perfil.
+### 3.1 Fontes
 
-- _Laranja (Warning/Aviso)_ (#F2A031): Indicado para mensagens ou ações de menor gravidade.
+- **Helvética**: Títulos e destaques (ex.: H1, H2).
+- **Lato**: Corpo de texto e informações secundárias.
 
-- _Verde (Sucesso)_ (#BFE446): Representa ações bem-sucedidas ou mensagens positivas.
+### 3.2 Hierarquia de Fontes
 
-- _Azul (Feedback/Informação)_ (#2196F3): Usado para mensagens relevantes ou feedback geral.
-
-- _Cinza (pouca relevância / informação pequena)_ (#D8D4CD): Aplicado em informações secundárias ou de menor destaque.
-
-# Fontes
-
-- Helvética: Vamos usar essa fonte para _destacar_ algum conteúdo, como títulos de página.
-
-- Lato: Vamos usar essa fonte em texto que não precisam de tanto destaque.
+- **H1**: 31px 700 line-height:1.6
+- **H2**: 25px 600 line-height:1.6
+- **H3**: 22px 600 line-height:1.6
+- **H4**: 20px 500 line-height:1.6
+- **Body**: 16px 400 line-height:1.6
+- **Body Small**: 14px 400 line-height:1.7
+- **Legenda**: 11px 400 line-height:1.7
+- **Overline**: 9px 500 line-height:1.7
 
 > OBS: Para destacar conteúdo em meio à fonte Lato, podemos recorrer a cor, tamanho ou bold da fonte, por exemplo, sempre respeitando o bom uso da hierarquia.
 
-# Ferramentas
+## 4. Ferramentas
 
+- **Figma**: Usado para prototipagem, criação de componentes e handoff para desenvolvedores.
+- - Acesso: Disponível na equipe [Nome da Equipe] no Figma. Contate [Responsável] para permissões.
 
-
-**Logo do projeto**: 
+## 5. Logo do projeto 
 <img alt="Image" src="https://github.com/user-attachments/assets/e7a31fbf-1da4-4f31-b0a7-365c84530d14" />
+
+## 6. Manutenção
+- **Responsável**: [Nome].
+- **Última Atualização**: 03/09/2025, v1.0.
