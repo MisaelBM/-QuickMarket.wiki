@@ -30,7 +30,17 @@
 
 - _Cinza (pouca relevância / informação pequena)_ (#D8D4CD): Aplicado em informações secundárias ou de menor destaque.
 
-**Fontes**: Helvética e Lato.
+# Fontes
+
+- Helvética: Vamos usar essa fonte para _destacar_ algum conteúdo, como títulos de página.
+
+- Lato: Vamos usar essa fonte em texto que não precisam de tanto destaque.
+
+> OBS: Para destacar conteúdo em meio à fonte Lato, podemos recorrer a cor, tamanho ou bold da fonte, por exemplo, sempre respeitando o bom uso da hierarquia.
+
+# Ferramentas
+
+
 
 **Logo do projeto**: 
 <img alt="Image" src="https://github.com/user-attachments/assets/e7a31fbf-1da4-4f31-b0a7-365c84530d14" />
