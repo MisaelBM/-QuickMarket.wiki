@@ -1,7 +1,7 @@
 # Documentação do Projeto **Quick Market**
 
 ## 1. Introdução
-Esta documentação define as diretrizes visuais para o projeto [Nome], garantindo consistência, acessibilidade e uma experiência de usuário envolvente.
+Esta documentação define as diretrizes visuais para o projeto Quick Market, garantindo consistência, acessibilidade e uma experiência de usuário envolvente.
 
 ## 2. Paleta de cores
 
@@ -55,9 +55,17 @@ Esta documentação define as diretrizes visuais para o projeto [Nome], garantin
 
 ## 4. Páginas
 
-- **Home**: Página primária que aparecerá ao visitar a aplicação.
+- **Home**: Exibe uma lista de restaurantes recomendados com base no endereço, categorias, promoções e opções de busca.
 - **Lista de Restaurantes**: Exibe uma lista de restaurantes recomendados com base no endereço, categorias, promoções e opções de busca.
-- ****:
+- **Menu do Restaurante**: Detalhes do restaurante, incluindo cardápio completo, horários e opções de itens.
+- **Detalhes do Prato**: Tela específica para um item do menu, com descrição, ingredientes, preço, opções de customização e botão para adicionar ao carrinho.
+- **Carrinho de Compras**: Resumo dos itens adicionados, total, opções de edição, cupons e edição do endereço de entrega.
+- **Edição de Endereço de Entrega**: Tela para alterar ou confirmar o endereço, integrada ao carrinho ou como pop-up.
+- **Tela de Checkout**: Finalização do pedido, com resumo, opções de pagamento e confirmação.
+- **Gerenciamento de Cartão de Crédito**: Tela para adicionar, editar ou selecionar métodos de pagamento.
+- **Status de Entrega do Pedido**: Acompanhamento em tempo real do pedido, com mapa, tempo estimado e opções como alarme de chegada.
+- **Notificações**: Lista de notificações sobre pedidos, promoções ou atualizações.
+- **Telas de Alerta**: Pop-ups ou telas de aviso, como mismatch de endereço (ex.: "Seu endereço de entrega não corresponde à sua localização. Deseja continuar?").
 
 ## 5. Ferramentas
 
@@ -67,5 +75,5 @@ Esta documentação define as diretrizes visuais para o projeto [Nome], garantin
 <img alt="Image" src="https://github.com/user-attachments/assets/e7a31fbf-1da4-4f31-b0a7-365c84530d14" />
 
 ## 7. Manutenção
-- **Responsável**: [Nome].
-- **Última Atualização**: 03/09/2025, v1.0.
+- **Responsável**: Hugo Otávio.
+- **Última Atualização**: 04/09/2025, v1.1.
