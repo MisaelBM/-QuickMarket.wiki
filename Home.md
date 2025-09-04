@@ -42,5 +42,7 @@ Não utilizaremos outros diagramas, como o Diagrama de Classes UML, pois lidamos
 
 - **Diagramas**: Há duas ferramentas principais que atendem nossas necessidades: [visual-paradigm.com](https://online.visual-paradigm.com) completo até certo ponto, fácil de usar, colaboração, com limitações de plano; [drawio.com](https://www.drawio.com) open-source, completíssimo, colaboração, salvamento local e drive.
 
-**Última atualização**: 04/09/2025
+***
+
+**Última atualização**: 04/09/2025  
 **Responsável**: Hugo Otávio
