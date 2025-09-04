@@ -38,7 +38,7 @@ Além disso, utilizaremos fluxogramas para visualizar a estrutura do front-end d
 
 Não utilizaremos outros diagramas, como o Diagrama de Classes UML, pois lidamos com um framework que já possui muito código pronto. O Diagrama de Casos de Uso, junto com outras ferramentas, atenderá nossas necessidades relacionadas ao front-end.
 
-## 1.3 Ferramentas
+# 2. Ferramentas
 
 - **Diagramas**: Há duas ferramentas principais que atendem nossas necessidades: [visual-paradigm.com](https://online.visual-paradigm.com) completo até certo ponto, fácil de usar, colaboração, com limitações de plano; [drawio.com](https://www.drawio.com) open-source, completíssimo, colaboração, salvamento local e drive.
 
