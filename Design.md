@@ -1,28 +1,27 @@
-# 5. Design
-
+# 1. Design
 O design do QuickMarket é centrado no usuário, com foco em simplicidade, acessibilidade e estética moderna. Inspirado em apps de delivery como iFood, ele combina funcionalidade com apelo visual.
 
-### 5.1 Paleta de Cores
+### 1.1 Paleta de Cores
 A paleta reflete dinamismo e confiança, com cores vibrantes e semânticas.
 
-#### 5.1.1 Cores Primárias
+#### 1.1.1 Cores Primárias
 - **Verde (#BFE446)**: Usado em botões de ação (ex.: “Adicionar ao Carrinho”) e destaques.
 - **Azul (#2196F3)**: Navegação, links e ícones interativos.
 - **Branco (#FFFFFF)**: Fundo principal para contraste limpo.
 
-#### 5.1.2 Cores Secundárias
+#### 1.1.2 Cores Secundárias
 - **Verde Escuro (#B8D943)**: Fundos de cards e seções secundárias.
 - **Amarelo (#FAF222)**: Avisos e promoções.
 - **Preto (#141414)**: Textos principais para legibilidade.
 
-#### 5.1.3 Cores Semânticas
+#### 1.1.3 Cores Semânticas
 - **Vermelho (#E1312C)**: Mensagens de erro (ex.: “Pagamento recusado”).
 - **Laranja (#F2A031)**: Avisos (ex.: “Restaurante fechado”).
 - **Verde (#BFE446)**: Sucesso (ex.: “Pedido confirmado”).
 - **Azul (#2196F3)**: Informações (ex.: “Entrega em 30 min”).
 - **Cinza (#D8D4CD)**: Textos secundários e bordas.
 
-### 5.2 Tipografia
+### 1.2 Tipografia
 - **Fontes**:
   - **Helvetica**: Títulos e cabeçalhos, por sua clareza e peso visual.
   - **Lato**: Corpo do texto, por sua legibilidade e estética moderna.
@@ -47,7 +46,7 @@ h1 {
 }
 ```
 
-### 5.3 Páginas e Fluxos
+### 1.3 Páginas e Fluxos
 Cada página foi projetada para um propósito específico, com fluxos detalhados para garantir usabilidade.
 
 - **Home**:
@@ -81,7 +80,7 @@ Cada página foi projetada para um propósito específico, com fluxos detalhados
   - **Função**: Gerenciar restaurantes, usuários e relatórios (acesso restrito).
   - **Fluxo**: Admin aprova novo restaurante → Visualiza relatório de vendas.
 
-### 5.4 Acessibilidade
+### 1.4 Acessibilidade
 - **Contraste**: Atende WCAG 2.1 (mínimo 4.5:1 para textos).
 - **Responsividade**: Layouts adaptáveis para telas de 320px a 1920px.
 
