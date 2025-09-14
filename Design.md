@@ -1,79 +1,89 @@
-# Documentação do Projeto **Quick Market**
+# 5. Design
 
-## 1. Introdução
-Esta documentação define as diretrizes visuais para o projeto Quick Market, garantindo consistência, acessibilidade e uma experiência de usuário envolvente.
+O design do QuickMarket é centrado no usuário, com foco em simplicidade, acessibilidade e estética moderna. Inspirado em apps de delivery como iFood, ele combina funcionalidade com apelo visual.
 
-## 2. Paleta de cores
+### 5.1 Paleta de Cores
+A paleta reflete dinamismo e confiança, com cores vibrantes e semânticas.
 
-> **Cores principais**: Verde e Azul.
+#### 5.1.1 Cores Primárias
+- **Verde (#BFE446)**: Usado em botões de ação (ex.: “Adicionar ao Carrinho”) e destaques.
+- **Azul (#2196F3)**: Navegação, links e ícones interativos.
+- **Branco (#FFFFFF)**: Fundo principal para contraste limpo.
 
-### 2.1 Cores Primárias
+#### 5.1.2 Cores Secundárias
+- **Verde Escuro (#B8D943)**: Fundos de cards e seções secundárias.
+- **Amarelo (#FAF222)**: Avisos e promoções.
+- **Preto (#141414)**: Textos principais para legibilidade.
 
-- ​**Verde (#BFE446)**
-- - Uso principal: Botões de ação, destaques
-- - Observações: 
-- **Azul (#2196F3)**
-- - Uso principal: Navegação, ícones, barra de topo.
-- - Observações: 
-- **Branco (#FFFFFF)**
-- - Uso principal: Fundo principal.
-- - Observações: 
+#### 5.1.3 Cores Semânticas
+- **Vermelho (#E1312C)**: Mensagens de erro (ex.: “Pagamento recusado”).
+- **Laranja (#F2A031)**: Avisos (ex.: “Restaurante fechado”).
+- **Verde (#BFE446)**: Sucesso (ex.: “Pedido confirmado”).
+- **Azul (#2196F3)**: Informações (ex.: “Entrega em 30 min”).
+- **Cinza (#D8D4CD)**: Textos secundários e bordas.
 
-### 2.2 Cores Secundárias
+### 5.2 Tipografia
+- **Fontes**:
+  - **Helvetica**: Títulos e cabeçalhos, por sua clareza e peso visual.
+  - **Lato**: Corpo do texto, por sua legibilidade e estética moderna.
+- **Hierarquia**:
+  - **H1**: 31px Bold (line-height: 1.6) → Ex.: Título da Home.
+  - **H2**: 25px Semi-Bold (1.6) → Ex.: Nome do restaurante.
+  - **H3**: 22px Semi-Bold (1.6) → Ex.: Categorias de pratos.
+  - **H4**: 20px Medium (1.6) → Ex.: Subtítulos em modais.
+  - **Body**: 16px Regular (1.6) → Ex.: Descrição de pratos.
+  - **Body Small**: 14px Regular (1.7) → Ex.: Notas secundárias.
+  - **Legenda**: 11px Regular (1.7) → Ex.: Informações de rodapé.
+  - **Overline**: 9px Medium (1.7) → Ex.: Labels de formulário.
 
-- **Verde Escuro (#B8D943)**: Fundos de cards ou promoções.
-- **Amarelo (#FAF222)**: Detalhes vibrantes ou chamadas de atenção.
-- **Preto (Texto) (#141414)**: Textos com alta legibilidade.
+**Exemplo de Uso**:
+```css
+h1 {
+  font-family: Helvetica, sans-serif;
+  font-size: 31px;
+  font-weight: bold;
+  line-height: 1.6;
+  color: #141414;
+}
+```
 
-### 2.3 Cores Semânticas
+### 5.3 Páginas e Fluxos
+Cada página foi projetada para um propósito específico, com fluxos detalhados para garantir usabilidade.
 
-- **Vermelho (#E1312C)**: Erros (ex.: “E-mail inválido”).
-- **Laranja (#F2A031)**: Avisos (ex.: “Carrinho expira em 10 minutos”).
-- **Verde (#BFE446)**: Sucesso (ex.: “Compra finalizada”).
-- **Azul (#2196F3)**: Feedback informativo.
-- **Cinza (#D8D4CD)**: Informações secundárias.
+- **Home**:
+  - **Função**: Exibir restaurantes recomendados, busca por localização/categoria, banners de promoções.
+  - **Fluxo**: Usuário entra → Busca por CEP → Lista de restaurantes próximos → Clique em restaurante → Menu.
+- **Lista de Restaurantes**:
+  - **Função**: Filtros por categoria, avaliações, distância; ordenação por relevância.
+  - **Fluxo**: Usuário filtra por “Pizzas” → Ordena por “Mais próximos” → Seleciona restaurante.
+- **Menu do Restaurante**:
+  - **Função**: Exibir cardápio categorizado, horários e avaliações.
+  - **Fluxo**: Usuário seleciona prato → Modal com detalhes → Adiciona ao carrinho.
+- **Detalhes do Prato**:
+  - **Função**: Mostrar descrição, ingredientes, opções de personalização (ex.: “Sem cebola”).
+  - **Fluxo**: Usuário adiciona ao carrinho → Confirma quantidade.
+- **Carrinho de Compras**:
+  - **Função**: Resumo do pedido, edição de itens, aplicação de cupons.
+  - **Fluxo**: Usuário revisa → Ajusta quantidade → Aplica cupom → Prossegue para checkout.
+- **Edição de Endereço**:
+  - **Função**: Permitir atualização de endereço de entrega.
+  - **Fluxo**: Usuário edita CEP → Sistema valida via Google Maps API → Confirma endereço.
+- **Checkout**:
+  - **Função**: Finalizar pedido com opções de pagamento.
+  - **Fluxo**: Usuário seleciona PIX → Gera QR code → Confirma pagamento.
+- **Gerenciamento de Cartão de Crédito**:
+  - **Função**: Adicionar/remover cartões com validação segura.
+  - **Fluxo**: Usuário insere dados do cartão → API PagSeguro valida → Salva tokenizado.
+- **Perfil do Usuário**:
+  - **Função**: Exibir histórico, endereços salvos, configurações.
+  - **Fluxo**: Usuário acessa histórico → Reordena pedido anterior.
+- **Admin Dashboard**:
+  - **Função**: Gerenciar restaurantes, usuários e relatórios (acesso restrito).
+  - **Fluxo**: Admin aprova novo restaurante → Visualiza relatório de vendas.
 
-## 3. Tipografia
+### 5.4 Acessibilidade
+- **Contraste**: Atende WCAG 2.1 (mínimo 4.5:1 para textos).
+- **Responsividade**: Layouts adaptáveis para telas de 320px a 1920px.
 
-### 3.1 Fontes
-
-- **Helvética**: Títulos e destaques (ex.: H1, H2).
-- **Lato**: Corpo de texto e informações secundárias.
-
-### 3.2 Hierarquia de Fontes
-
-- **H1**: 31px 700 line-height:1.6
-- **H2**: 25px 600 line-height:1.6
-- **H3**: 22px 600 line-height:1.6
-- **H4**: 20px 500 line-height:1.6
-- **Body**: 16px 400 line-height:1.6
-- **Body Small**: 14px 400 line-height:1.7
-- **Legenda**: 11px 400 line-height:1.7
-- **Overline**: 9px 500 line-height:1.7
-
-> OBS: Para destacar conteúdo em meio à fonte Lato, podemos recorrer a cor, tamanho ou bold da fonte, por exemplo, sempre respeitando o bom uso da hierarquia.
-
-## 4. Páginas
-
-- **Home**: Exibe uma lista de restaurantes recomendados com base no endereço, categorias, promoções e opções de busca.
-- **Lista de Restaurantes**: Exibe uma lista de restaurantes recomendados com base no endereço, categorias, promoções e opções de busca.
-- **Menu do Restaurante**: Detalhes do restaurante, incluindo cardápio completo, horários e opções de itens.
-- **Detalhes do Prato**: Tela específica para um item do menu, com descrição, ingredientes, preço, opções de customização e botão para adicionar ao carrinho.
-- **Carrinho de Compras**: Resumo dos itens adicionados, total, opções de edição, cupons e edição do endereço de entrega.
-- **Edição de Endereço de Entrega**: Tela para alterar ou confirmar o endereço, integrada ao carrinho ou como pop-up.
-- **Tela de Checkout**: Finalização do pedido, com resumo, opções de pagamento e confirmação.
-- **Gerenciamento de Cartão de Crédito**: Tela para adicionar, editar ou selecionar métodos de pagamento.
-- **Status de Entrega do Pedido**: Acompanhamento em tempo real do pedido, com mapa, tempo estimado e opções como alarme de chegada.
-- **Notificações**: Lista de notificações sobre pedidos, promoções ou atualizações.
-- **Telas de Alerta**: Pop-ups ou telas de aviso, como mismatch de endereço (ex.: "Seu endereço de entrega não corresponde à sua localização. Deseja continuar?").
-
-## 5. Ferramentas
-
-- **Figma**: Usado para prototipagem, criação de componentes e handoff para desenvolvedores.
-
-## 6. Logo do projeto 
-<img alt="Image" src="https://github.com/user-attachments/assets/e7a31fbf-1da4-4f31-b0a7-365c84530d14" />
-
-## 7. Manutenção
-- **Responsável**: Hugo Otávio.
-- **Última Atualização**: 04/09/2025, v1.1.
+Última atualização: 13/09/2025
+Responsável: Hugo Otávio
