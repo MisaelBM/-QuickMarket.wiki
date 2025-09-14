@@ -16,9 +16,6 @@ Esta documentação técnica detalha todos os aspectos do sistema, desde a arqui
 - Integração com APIs externas para pagamentos, geolocalização e notificações.
 - Interface administrativa para relatórios e moderação.
 
-**Última Atualização**: 13/09/2025  
-**Responsável**: Equipe de Desenvolvimento (com contribuições de Hugo Otávio)
-
 # 2. Estrutura e Tecnologias
 
 O QuickMarket utiliza uma stack tecnológica moderna, escolhida para equilibrar desempenho, facilidade de manutenção e escalabilidade. Abaixo, detalhamos cada componente, incluindo justificativas para as escolhas e exemplos de uso.
@@ -29,7 +26,6 @@ O QuickMarket utiliza uma stack tecnológica moderna, escolhida para equilibrar 
 Antes do desenvolvimento, o back-end é prototipado usando fluxogramas para mapear fluxos lógicos, como o processo de criação de pedidos ou autenticação de usuários. Esses fluxogramas ajudam a identificar gargalos e inconsistências antes da codificação. Além disso, utilizamos Diagramas de Classes UML para modelar entidades (ex.: Usuário, Restaurante, Pedido) e suas interações, garantindo que a lógica de negócios seja clara. Por exemplo, o Diagrama de Classes define como um `Pedido` se relaciona com `Itens_Pedido` e `Restaurante`, facilitando a implementação de consultas SQL otimizadas.
 
 **Ferramentas Utilizadas**:
-- **Visual Paradigm**: Escolhido por sua interface colaborativa e recursos avançados de UML, embora o plano gratuito tenha limitações em exportação de diagramas.
 - **Draw.io**: Alternativa open-source, integrada com Google Drive, usada para fluxogramas simples e acessíveis.
 
 ### 2.1.2 Código
@@ -51,16 +47,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && $_SERVER['REQUEST_URI'] === '/api/re
 **Justificativa**: PHP foi escolhido em vez de Node.js ou Python (Flask/Django) devido à familiaridade da equipe, ampla disponibilidade de bibliotecas (ex.: Composer para gerenciar dependências) e integração nativa com MySQL.
 
 ### 2.1.3 Banco de Dados
-O **MySQL 8.0** é o sistema gerenciador de banco de dados relacional (SGBDR) escolhido por sua robustez, escalabilidade e suporte a índices otimizados. Ele armazena dados críticos, como cadastros, pedidos e informações de entrega. A seção 4 detalha o schema completo.
+O **MySQL 8.0** é o sistema gerenciador de banco de dados relacional (SGBDR) escolhido por sua robustez, escalabilidade e suporte a índices otimizados. Ele armazena dados críticos, como cadastros, pedidos e informações de entrega. A seção [Database](https://github.com/MisaelBM/-QuickMarket/wiki/Database) detalha o schema completo.
 
 ## 2.2 Front-End
 
 ### 2.2.1 Design
-O design da interface é prototipado no **Figma**, começando com wireframes de baixa fidelidade para definir a estrutura de navegação (ex.: home, carrinho, checkout). Após validação, evoluímos para mockups de alta fidelidade com interações detalhadas, como botões clicáveis e transições. Cada tela é projetada com foco na experiência do usuário (UX), garantindo navegação intuitiva e feedback visual claro.
+O design da interface é prototipado no **Figma**, começando com wireframes de baixa fidelidade para definir a estrutura de navegação (ex.: home, carrinho, checkout). Após validação, evoluímos para mockups de alta fidelidade. Cada tela é projetada com foco na experiência do usuário (UX), garantindo navegação intuitiva e feedback visual claro.
 
 **Exemplo de Fluxo no Figma**:
 - **Tela de Login**: Usuário insere email/senha → Botão “Entrar” → Validação → Redirecionamento para Home.
-- **Tela de Restaurante**: Lista de pratos com filtros → Clique em prato → Modal com detalhes e botão “Adicionar ao Carrinho”.
+- **Tela de Restaurante**: Lista de pratos com filtros → Clique em prato → Tela com detalhes e botão “Adicionar ao Carrinho”.
 
 ### 2.2.2 Código
 O front-end utiliza **React.js** com **Next.js 14** para renderização server-side (SSR) e otimização de SEO. O framework **Shadcn** é adotado para componentes reutilizáveis (ex.: botões, modais, inputs), garantindo consistência visual e agilidade no desenvolvimento. **Tailwind CSS** é usado para estilização, permitindo ajustes rápidos sem CSS tradicional. Um exemplo de componente React seria:
@@ -98,7 +94,7 @@ Diagramas de Classes são evitados no front-end devido à natureza componentizad
 - **Versionamento**: GitHub para repositório, issues e wiki colaborativa.
 - **Testes**:
   - **Back-End**: PHPUnit para testes unitários e de integração.
-  - **Front-End**: Jest e React Testing Library para testar componentes.
+  - **Front-End**: Ainda não há.
 - **Integrações**:
   - **Pagamentos**: PagSeguro ou Mercado Pago (API REST para processar cartões, PIX e boletos).
   - **Geolocalização**: Google Maps API para calcular distâncias e sugerir restaurantes próximos.
@@ -107,5 +103,5 @@ Diagramas de Classes são evitados no front-end devido à natureza componentizad
 
 ***
 
-**Última atualização**: 13/09/2025  
+**Última atualização**: 14/09/2025  
 **Responsável**: Hugo Otávio
