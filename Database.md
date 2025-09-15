@@ -709,5 +709,7 @@ ALTER TABLE `cupons_usuario` ADD CONSTRAINT `fk_cupons_usuario_cupons` FOREIGN K
 - **Draw.io**: Para diagramas ER, integrado com Google Drive para colaboração.
 - **PHP com PDO**: Para conexão segura com o banco no back-end (recomenda-se Laravel para migrations).
 
+***
+
 **Última atualização**: 13/09/2025  
 **Responsável**: Hugo Otávio
