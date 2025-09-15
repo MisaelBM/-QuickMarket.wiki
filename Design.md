@@ -84,5 +84,5 @@ Cada página foi projetada para um propósito específico, com fluxos detalhados
 - **Contraste**: Atende WCAG 2.1 (mínimo 4.5:1 para textos).
 - **Responsividade**: Layouts adaptáveis para telas de 320px a 1920px.
 
-Última atualização: 13/09/2025
-Responsável: Hugo Otávio
+**Última atualização**: 15/09/2025  
+**Responsável**: Hugo Otávio
