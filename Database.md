@@ -332,13 +332,13 @@ Abaixo está um diagrama ER feito para modelar o banco de dados. Foi usado o dia
 ## 4. Código SQL
 
 -- Delete o banco de dados se ele existir
-DROP DATABASE IF EXISTS `seu_banco_de_dados`;
+DROP DATABASE IF EXISTS quickmarket;
 
 -- Crie o banco de dados
-CREATE DATABASE `seu_banco_de_dados` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE quickmarket CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 Use o banco de dados criado
-USE `seu_banco_de_dados`;
+USE quickmarket;
 
 -- -----------------------------------------------------
 -- Table `usuarios`
@@ -711,5 +711,5 @@ ALTER TABLE `cupons_usuario` ADD CONSTRAINT `fk_cupons_usuario_cupons` FOREIGN K
 
 ***
 
-**Última atualização**: 13/09/2025  
+**Última atualização**: 16/09/2025  
 **Responsável**: Hugo Otávio
