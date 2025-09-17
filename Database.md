@@ -343,16 +343,16 @@ USE quickmarket;
 -- -----------------------------------------------------
 -- Table `usuarios`
 -- -----------------------------------------------------
-CREATE TABLE `usuarios` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `nome` VARCHAR(100) NOT NULL,
-  `email` VARCHAR(255) NOT NULL UNIQUE,
-  `senha_hash` VARCHAR(255) NOT NULL,
-  `tipo` ENUM('cliente', 'admin') DEFAULT 'cliente',
-  `data_nascimento` DATE,
-  `ativo` BOOLEAN DEFAULT TRUE,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    senha_hash VARCHAR(255) NOT NULL,
+    tipo ENUM('cliente', 'admin') DEFAULT 'cliente',
+    data_nascimento DATE,
+    ativo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
@@ -360,307 +360,343 @@ CREATE TABLE `usuarios` (
 -- CORREÇÃO APLICADA: Mantida a relação 1-para-1 conforme solicitado,
 -- adicionando uma constraint UNIQUE em `usuario_id`.
 -- -----------------------------------------------------
-CREATE TABLE `endereco_usuario` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `usuario_id` INT NOT NULL UNIQUE,
-  `rua` VARCHAR(255) NOT NULL,
-  `numero` VARCHAR(20),
-  `complemento` VARCHAR(100),
-  `bairro` VARCHAR(100) NOT NULL,
-  `cidade` VARCHAR(100) NOT NULL,
-  `estado` VARCHAR(50) NOT NULL,
-  `cep` VARCHAR(20) NOT NULL,
-  `pais` VARCHAR(50) DEFAULT 'Brasil',
-  `latitude` DECIMAL(10, 8),
-  `longitude` DECIMAL(11, 8),
-  `principal` BOOLEAN DEFAULT FALSE,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE endereco_usuario (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    rua VARCHAR(255) NOT NULL,
+    numero VARCHAR(20),
+    complemento VARCHAR(100),
+    bairro VARCHAR(100) NOT NULL,
+    cidade VARCHAR(100) NOT NULL,
+    estado VARCHAR(50) NOT NULL,
+    cep VARCHAR(20) NOT NULL,
+    pais VARCHAR(50) DEFAULT 'Brasil',
+    latitude DECIMAL(10,8),
+    longitude DECIMAL(11,8),
+    principal BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `sessao_usuario`
 -- CORREÇÃO APLICADA: Relação 1-para-N (um usuário pode ter várias sessões).
 -- -----------------------------------------------------
-CREATE TABLE `sessao_usuario` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `usuario_id` INT NOT NULL,
-  `token` VARCHAR(255) NOT NULL UNIQUE,
-  `expiracao` TIMESTAMP NOT NULL,
-  `dispositivo` VARCHAR(100),
-  `ip_address` VARCHAR(45),
-  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE sessao_usuario (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    token VARCHAR(255) UNIQUE NOT NULL,
+    expiracao TIMESTAMP NOT NULL,
+    dispositivo VARCHAR(100),
+    ip_address VARCHAR(45),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `restaurantes`
 -- -----------------------------------------------------
-CREATE TABLE `restaurantes` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `nome` VARCHAR(200) NOT NULL,
-  `descricao` TEXT,
-  `cnpj` VARCHAR(20) NOT NULL UNIQUE,
-  `categoria_principal` VARCHAR(100),
-  `tempo_medio_preparo` INT,
-  `taxa_entrega` DECIMAL(10, 2) DEFAULT 0
+CREATE TABLE restaurantes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(200) NOT NULL,
+    descricao TEXT,
+    cnpj VARCHAR(20) UNIQUE NOT NULL,
+    categoria_principal VARCHAR(100),
+    tempo_medio_preparo INT,
+    taxa_entrega DECIMAL(10,2) DEFAULT 0,
+    status ENUM('aberto', 'fechado', 'manutencao') DEFAULT 'aberto',
+    ativo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- -----------------------------------------------------
+-- Table `representantes_legais`
+-- -----------------------------------------------------
+
+CREATE TABLE representantes_legais (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    restaurante_id INT UNIQUE NOT NULL,
+    nome VARCHAR(100) NOT NULL,
+    cpf VARCHAR(14) UNIQUE NOT NULL,
+    data_nascimento DATE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- -----------------------------------------------------
+-- Table `promocoes`
+-- -----------------------------------------------------
+
+CREATE TABLE promocoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    restaurante_id INT,
+    prato_id INT,
+    nome VARCHAR(100) NOT NULL,
+    descricao TEXT,
+    desconto_percentual DECIMAL(5,2),
+    desconto_valor DECIMAL(10,2),
+    data_inicio DATE NOT NULL,
+    data_fim DATE NOT NULL,
+    limite_uso INT DEFAULT 1,
+    ativo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `endereco_restaurante`
 -- -----------------------------------------------------
-CREATE TABLE `endereco_restaurante` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `restaurante_id` INT NOT NULL,
-  `rua` VARCHAR(255) NOT NULL,
-  `numero` VARCHAR(20),
-  `complemento` VARCHAR(100),
-  `bairro` VARCHAR(100) NOT NULL,
-  `cidade` VARCHAR(100) NOT NULL,
-  `estado` VARCHAR(50) NOT NULL,
-  `cep` VARCHAR(20) NOT NULL,
-  `pais` VARCHAR(50) DEFAULT 'Brasil',
-  `latitude` DECIMAL(10, 8),
-  `longitude` DECIMAL(11, 8),
-  `principal` BOOLEAN DEFAULT FALSE,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE endereco_restaurante (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    restaurante_id INT NOT NULL,
+    rua VARCHAR(255) NOT NULL,
+    numero VARCHAR(20),
+    complemento VARCHAR(100),
+    bairro VARCHAR(100) NOT NULL,
+    cidade VARCHAR(100) NOT NULL,
+    estado VARCHAR(50) NOT NULL,
+    cep VARCHAR(20) NOT NULL,
+    latitude DECIMAL(10,8),
+    longitude DECIMAL(11,8),
+    principal BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `menus`
 -- -----------------------------------------------------
-CREATE TABLE `menus` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `restaurante_id` INT NOT NULL,
-  `nome` VARCHAR(100) NOT NULL,
-  `descricao` TEXT,
-  `ativo` BOOLEAN DEFAULT TRUE,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE menus (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    restaurante_id INT NOT NULL,
+    nome VARCHAR(100) NOT NULL,
+    descricao TEXT,
+    ativo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `categorias_menu`
 -- -----------------------------------------------------
-CREATE TABLE `categorias_menu` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `menu_id` INT NOT NULL,
-  `nome` VARCHAR(100) NOT NULL,
-  `descricao` VARCHAR(255),
-  `ordem` INT DEFAULT 0
+CREATE TABLE categorias_menu (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    menu_id INT,
+    nome VARCHAR(100) NOT NULL,
+    descricao VARCHAR(255),
+    ordem INT DEFAULT 0
 );
 
 -- -----------------------------------------------------
 -- Table `pratos`
 -- -----------------------------------------------------
-CREATE TABLE `pratos` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `menu_id` INT NOT NULL,
-  `categoria_id` INT,
-  `nome` VARCHAR(150) NOT NULL,
-  `descricao` TEXT,
-  `preco` DECIMAL(10, 2) NOT NULL,
-  `tempo_preparo` INT,
-  `disponivel` BOOLEAN DEFAULT TRUE,
-  `imagem_url` VARCHAR(500),
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE pratos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    menu_id INT NOT NULL,
+    categoria_id INT,
+    nome VARCHAR(150) NOT NULL,
+    descricao TEXT,
+    preco DECIMAL(10,2) NOT NULL,
+    tempo_preparo INT,
+    disponivel BOOLEAN DEFAULT TRUE,
+    imagem_url VARCHAR(500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `carrinho_usuario`
 -- CORREÇÃO APLICADA: Relação 1-para-N (um usuário pode ter vários itens no carrinho).
 -- -----------------------------------------------------
-CREATE TABLE `carrinho_usuario` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `usuario_id` INT NOT NULL,
-  `prato_id` INT NOT NULL,
-  `quantidade` INT DEFAULT 1,
-  `observacoes` TEXT,
-  `preco_unitario` DECIMAL(10, 2) NOT NULL,
-  `sub_total` DECIMAL(10, 2) GENERATED ALWAYS AS (`quantidade` * `preco_unitario`) STORED,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE carrinho_usuario (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    prato_id INT NOT NULL,
+    quantidade INT DEFAULT 1,
+    observacoes TEXT,
+    preco_unitario DECIMAL(10,2) NOT NULL,
+    subtotal DECIMAL(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `pedidos`
 -- -----------------------------------------------------
-CREATE TABLE `pedidos` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `usuario_id` INT NOT NULL,
-  `restaurante_id` INT NOT NULL,
-  `numero_pedido` VARCHAR(50) NOT NULL UNIQUE,
-  `status` ENUM('pendente', 'confirmado', 'preparo', 'enviado', 'entregue', 'cancelado') DEFAULT 'pendente',
-  `total` DECIMAL(10, 2) NOT NULL,
-  `frete` DECIMAL(10, 2) DEFAULT 0,
-  `desconto_aplicado` DECIMAL(10, 2) DEFAULT 0,
-  `observacoes` TEXT,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE pedidos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    restaurante_id INT NOT NULL,
+    numero_pedido VARCHAR(50) UNIQUE NOT NULL,
+    status ENUM('pendente', 'confirmado', 'preparo', 'enviado', 'entregue', 'cancelado') DEFAULT 'pendente',
+    total DECIMAL(10,2) NOT NULL,
+    frete DECIMAL(10,2) DEFAULT 0,
+    desconto_aplicado DECIMAL(10,2) DEFAULT 0,
+    observacoes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `itens_pedido`
 -- CORREÇÃO APLICADA: Relação 1-para-N com `pedidos`.
 -- -----------------------------------------------------
-CREATE TABLE `itens_pedido` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `pedido_id` INT NOT NULL,
-  `prato_id` INT NOT NULL,
-  `quantidade` INT NOT NULL,
-  `preco_unitario` DECIMAL(10, 2) NOT NULL,
-  `subtotal` DECIMAL(10, 2) GENERATED ALWAYS AS (`quantidade` * `preco_unitario`) STORED,
-  `customizacoes` JSON,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE itens_pedido (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    pedido_id INT NOT NULL,
+    prato_id INT NOT NULL,
+    quantidade INT NOT NULL,
+    preco_unitario DECIMAL(10,2) NOT NULL,
+    subtotal DECIMAL(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED,
+    customizacoes JSON,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `formas_pagamento`
 -- -----------------------------------------------------
-CREATE TABLE `formas_pagamento` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `nome` VARCHAR(50) NOT NULL,
-  `codigo` VARCHAR(20) UNIQUE,
-  `ativo` BOOLEAN DEFAULT TRUE
+CREATE TABLE formas_pagamento (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(50) NOT NULL,
+    codigo VARCHAR(20) UNIQUE,
+    ativo BOOLEAN DEFAULT TRUE
 );
 
 -- -----------------------------------------------------
 -- Table `formas_pagamento_restaurante` (Join Table)
 -- CORREÇÃO APLICADA: Relação N-para-N entre `restaurantes` e `formas_pagamento`.
 -- -----------------------------------------------------
-CREATE TABLE `formas_pagamento_restaurante` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `restaurante_id` INT NOT NULL,
-  `forma_pagamento_id` INT NOT NULL
-);  
+CREATE TABLE formas_pagamento_restaurante (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    restaurante_id INT NOT NULL,
+    forma_pagamento_id INT NOT NULL,
+    UNIQUE KEY unique_rest_forma (restaurante_id, forma_pagamento_id)
+);
 
 -- -----------------------------------------------------
 -- Table `pagamentos`
 -- -----------------------------------------------------
-CREATE TABLE `pagamentos` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `pedido_id` INT NOT NULL,
-  `forma_pagamento_id` INT NOT NULL,
-  `valor` DECIMAL(10, 2) NOT NULL,
-  `status` ENUM('pago', 'pendente', 'falhou', 'reembolsado') DEFAULT 'pendente',
-  `transacao_id` VARCHAR(100),
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE pagamentos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    pedido_id INT NOT NULL,
+    forma_pagamento_id INT NOT NULL,
+    valor DECIMAL(10,2) NOT NULL,
+    status ENUM('pago', 'pendente', 'falhou', 'reembolsado') DEFAULT 'pendente',
+    transacao_id VARCHAR(100),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `entregas`
 -- CORREÇÃO APLICADA: Relação 1-para-1 com `pedidos` (UNIQUE em `pedido_id`).
 -- -----------------------------------------------------
-CREATE TABLE `entregas` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `pedido_id` INT NOT NULL UNIQUE,
-  `status` ENUM('agendado', 'coletado', 'em_rota', 'entregue', 'problema') DEFAULT 'agendado',
-  `tempo_estimado` INT,
-  `latitude_atual` DECIMAL(10, 8),
-  `longitude_atual` DECIMAL(11, 8),
-  `entregador_id` INT,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+CREATE TABLE entregas (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    pedido_id INT NOT NULL,
+    status ENUM('agendado', 'coletado', 'em_rota', 'entregue', 'problema') DEFAULT 'agendado',
+    tempo_estimado INT,
+    latitude_atual DECIMAL(10,8),
+    longitude_atual DECIMAL(11,8),
+    entregador_id INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `enderecos_entrega`
 -- -----------------------------------------------------
-CREATE TABLE `enderecos_entrega` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `pedido_id` INT NOT NULL,
-  `usuario_id` INT NOT NULL,
-  `rua` VARCHAR(255) NOT NULL,
-  `numero` VARCHAR(20),
-  `complemento` VARCHAR(100),
-  `bairro` VARCHAR(100) NOT NULL,
-  `cidade` VARCHAR(100) NOT NULL,
-  `estado` VARCHAR(50) NOT NULL,
-  `cep` VARCHAR(20) NOT NULL,
-  `pais` VARCHAR(50) DEFAULT 'Brasil',
-  `latitude` DECIMAL(10, 8),
-  `longitude` DECIMAL(11, 8),
-  `principal` BOOLEAN DEFAULT FALSE,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE enderecos_entrega (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    pedido_id INT NOT NULL,
+    usuario_id INT NOT NULL,
+    rua VARCHAR(255) NOT NULL,
+    numero VARCHAR(20),
+    complemento VARCHAR(100),
+    bairro VARCHAR(100) NOT NULL,
+    cidade VARCHAR(100) NOT NULL,
+    estado VARCHAR(50) NOT NULL,
+    cep VARCHAR(20) NOT NULL,
+    pais VARCHAR(50) DEFAULT 'Brasil',
+    latitude DECIMAL(10,8),
+    longitude DECIMAL(11,8),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `avaliacoes`
 -- -----------------------------------------------------
-CREATE TABLE `avaliacoes` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `pedido_id` INT NOT NULL,
-  `restaurante_id` INT NOT NULL,
-  `nota_estrelas` INT CHECK (nota_estrelas BETWEEN 1 AND 5),
-  `comentario` TEXT,
-  `nota_entrega` INT CHECK (nota_entrega BETWEEN 1 AND 5),
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE avaliacoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    pedido_id INT NOT NULL,
+    restaurante_id INT NOT NULL,
+    nota_estrelas INT CHECK (nota_estrelas BETWEEN 1 AND 5),
+    comentario TEXT,
+    nota_entrega INT CHECK (nota_entrega BETWEEN 1 AND 5),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `contatos` (Polymorphic)
 -- CORREÇÃO APLICADA: Relação 1-para-N, modelada para ser polimórfica.
 -- -----------------------------------------------------
-CREATE TABLE `contatos` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `entidade_id` INT NOT NULL,
-  `tipo_entidade` ENUM('usuario', 'restaurante', 'representante') NOT NULL,
-  `tipo_contato` ENUM('email', 'telefone') NOT NULL,
-  `valor` VARCHAR(255) NOT NULL,
-  `principal` BOOLEAN DEFAULT FALSE,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE contatos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    entidade_id INT NOT NULL,
+    tipo_entidade ENUM('usuario', 'restaurante', 'representante') NOT NULL,
+    tipo_contato ENUM('email', 'telefone') NOT NULL,
+    valor VARCHAR(255) NOT NULL,
+    principal BOOLEAN DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_entidade_tipo (entidade_id, tipo_entidade)
 );
 
 -- -----------------------------------------------------
 -- Table `imagens` (Polymorphic)
 -- -----------------------------------------------------
-CREATE TABLE `imagens` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `entidade_id` INT NOT NULL,
-  `tipo_entidade` ENUM('restaurante', 'prato', 'promocao') NOT NULL,
-  `url` VARCHAR(500) NOT NULL,
-  `legenda` VARCHAR(255),
-  `ordem` INT DEFAULT 0,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE imagens (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    entidade_id INT NOT NULL,
+    tipo_entidade ENUM('restaurante', 'prato', 'promocao') NOT NULL,
+    url VARCHAR(500) NOT NULL,
+    legenda VARCHAR(255),
+    ordem INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `notificoes`
 -- -----------------------------------------------------
-CREATE TABLE `notificoes` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `usuario_id` INT NOT NULL,
-  `titulo` VARCHAR(200) NOT NULL,
-  `mensagem` TEXT NOT NULL,
-  `tipo` ENUM('pedido', 'promocao', 'aviso') DEFAULT 'aviso',
-  `lida` BOOLEAN DEFAULT FALSE,
-  `data_envio` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE notificacoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    titulo VARCHAR(200) NOT NULL,
+    mensagem TEXT NOT NULL,
+    tipo ENUM('pedido', 'promocao', 'aviso') DEFAULT 'aviso',
+    lida BOOLEAN DEFAULT FALSE,
+    data_envio TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `cupons`
 -- -----------------------------------------------------
-CREATE TABLE `cupons` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `codigo` VARCHAR(50) NOT NULL UNIQUE,
-  `desconto_percentual` DECIMAL(5, 2),
-  `desconto_valor` DECIMAL(10, 2),
-  `data_inicio` DATE NOT NULL,
-  `data_fim` DATE NOT NULL,
-  `limite_uso_total` INT,
-  `uso_atual` INT DEFAULT 0,
-  `minimo_pedido` DECIMAL(10, 2),
-  `ativo` BOOLEAN DEFAULT TRUE,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE cupons (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(50) UNIQUE NOT NULL,
+    desconto_percentual DECIMAL(5,2),
+    desconto_valor DECIMAL(10,2),
+    data_inicio DATE NOT NULL,
+    data_fim DATE NOT NULL,
+    limite_uso_total INT,
+    uso_atual INT DEFAULT 0,
+    minimo_pedido DECIMAL(10,2),
+    ativo BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- -----------------------------------------------------
 -- Table `cupons_usuario` (Join Table)
 -- CORREÇÃO APLICADA: Relação N-para-N entre `usuarios` e `cupons`.
 -- -----------------------------------------------------
-CREATE TABLE `cupons_usuario` (
-  `id` INT AUTO_INCREMENT PRIMARY KEY,
-  `usuario_id` INT NOT NULL,
-  `cupom_id` INT NOT NULL,
-  `usos_restantes` INT DEFAULT 1,
-  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE cupons_usuario (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    cupom_id INT NOT NULL,
+    usos_restantes INT DEFAULT 1,
+    UNIQUE KEY unique_user_cupom (usuario_id, cupom_id)
 );
 
 
@@ -668,32 +704,35 @@ CREATE TABLE `cupons_usuario` (
 -- ADICIONANDO AS CONSTRAINTS FOREING KEY
 -- -----------------------------------------------------
 
-ALTER TABLE `endereco_usuario` ADD CONSTRAINT `fk_endereco_usuario_usuarios` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios`(`id`);
-ALTER TABLE `sessao_usuario` ADD CONSTRAINT `fk_sessao_usuario_usuarios` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios`(`id`);
-ALTER TABLE `endereco_restaurante` ADD CONSTRAINT `fk_endereco_restaurante_restaurantes` FOREIGN KEY (`restaurante_id`) REFERENCES `restaurantes`(`id`);
-ALTER TABLE `menus` ADD CONSTRAINT `fk_menus_restaurantes` FOREIGN KEY (`restaurante_id`) REFERENCES `restaurantes`(`id`);
-ALTER TABLE `categorias_menu` ADD CONSTRAINT `fk_categorias_menu_menus` FOREIGN KEY (`menu_id`) REFERENCES `menus`(`id`);
-ALTER TABLE `pratos` ADD CONSTRAINT `fk_pratos_menus` FOREIGN KEY (`menu_id`) REFERENCES `menus`(`id`);
-ALTER TABLE `pratos` ADD CONSTRAINT `fk_pratos_categorias_menu` FOREIGN KEY (`categoria_id`) REFERENCES `categorias_menu`(`id`);
-ALTER TABLE `carrinho_usuario` ADD CONSTRAINT `fk_carrinho_usuario_usuarios` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios`(`id`);
-ALTER TABLE `carrinho_usuario` ADD CONSTRAINT `fk_carrinho_usuario_pratos` FOREIGN KEY (`prato_id`) REFERENCES `pratos`(`id`);
-ALTER TABLE `pedidos` ADD CONSTRAINT `fk_pedidos_usuarios` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios`(`id`);
-ALTER TABLE `pedidos` ADD CONSTRAINT `fk_pedidos_restaurantes` FOREIGN KEY (`restaurante_id`) REFERENCES `restaurantes`(`id`);
-ALTER TABLE `itens_pedido` ADD CONSTRAINT `fk_itens_pedido_pedidos` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos`(`id`);
-ALTER TABLE `itens_pedido` ADD CONSTRAINT `fk_itens_pedido_pratos` FOREIGN KEY (`prato_id`) REFERENCES `pratos`(`id`);
-ALTER TABLE `formas_pagamento_restaurante` ADD CONSTRAINT `fk_formas_pagamento_restaurante_restaurantes` FOREIGN KEY (`restaurante_id`) REFERENCES `restaurantes`(`id`);
-ALTER TABLE `formas_pagamento_restaurante` ADD CONSTRAINT `fk_formas_pagamento_restaurante_formas_pagamento` FOREIGN KEY (`forma_pagamento_id`) REFERENCES `formas_pagamento`(`id`);
-ALTER TABLE `pagamentos` ADD CONSTRAINT `fk_pagamentos_pedidos` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos`(`id`);
-ALTER TABLE `pagamentos` ADD CONSTRAINT `fk_pagamentos_formas_pagamento` FOREIGN KEY (`forma_pagamento_id`) REFERENCES `formas_pagamento`(`id`);
-ALTER TABLE `entregas` ADD CONSTRAINT `fk_entregas_pedidos` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos`(`id`);
-ALTER TABLE `entregas` ADD CONSTRAINT `fk_entregas_usuarios` FOREIGN KEY (`entregador_id`) REFERENCES `usuarios`(`id`);
-ALTER TABLE `enderecos_entrega` ADD CONSTRAINT `fk_enderecos_entrega_pedidos` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos`(`id`);
-ALTER TABLE `enderecos_entrega` ADD CONSTRAINT `fk_enderecos_entrega_usuarios` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios`(`id`);
-ALTER TABLE `avaliacoes` ADD CONSTRAINT `fk_avaliacoes_pedidos` FOREIGN KEY (`pedido_id`) REFERENCES `pedidos`(`id`);
-ALTER TABLE `avaliacoes` ADD CONSTRAINT `fk_avaliacoes_restaurantes` FOREIGN KEY (`restaurante_id`) REFERENCES `restaurantes`(`id`);
-ALTER TABLE `notificoes` ADD CONSTRAINT `fk_notificoes_usuarios` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios`(`id`);
-ALTER TABLE `cupons_usuario` ADD CONSTRAINT `fk_cupons_usuario_usuarios` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios`(`id`);
-ALTER TABLE `cupons_usuario` ADD CONSTRAINT `fk_cupons_usuario_cupons` FOREIGN KEY (`cupom_id`) REFERENCES `cupons`(`id`);
+ALTER TABLE endereco_usuario ADD CONSTRAINT fk_endereco_usuario_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE;
+ALTER TABLE carrinho_usuario ADD CONSTRAINT fk_carrinho_usuario_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE;
+ALTER TABLE carrinho_usuario ADD CONSTRAINT fk_carrinho_usuario_pratos FOREIGN KEY (prato_id) REFERENCES pratos(id);
+ALTER TABLE sessao_usuario ADD CONSTRAINT fk_sessao_usuario_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE;
+ALTER TABLE representantes_legais ADD CONSTRAINT fk_representantes_legais_restaurantes FOREIGN KEY (restaurante_id) REFERENCES restaurantes(id) ON DELETE CASCADE;
+ALTER TABLE endereco_restaurante ADD CONSTRAINT fk_endereco_restaurante_restaurantes FOREIGN KEY (restaurante_id) REFERENCES restaurantes(id) ON DELETE CASCADE;
+ALTER TABLE formas_pagamento_restaurante ADD CONSTRAINT fk_formas_pagamento_restaurante_restaurantes FOREIGN KEY (restaurante_id) REFERENCES restaurantes(id) ON DELETE CASCADE;
+ALTER TABLE formas_pagamento_restaurante ADD CONSTRAINT fk_formas_pagamento_restaurante_formas_pagamento FOREIGN KEY (forma_pagamento_id) REFERENCES formas_pagamento(id) ON DELETE CASCADE;
+ALTER TABLE menus ADD CONSTRAINT fk_menus_restaurantes FOREIGN KEY (restaurante_id) REFERENCES restaurantes(id) ON DELETE CASCADE;
+ALTER TABLE categorias_menu ADD CONSTRAINT fk_categorias_menu_menus FOREIGN KEY (menu_id) REFERENCES menus(id) ON DELETE SET NULL;
+ALTER TABLE pratos ADD CONSTRAINT fk_pratos_menus FOREIGN KEY (menu_id) REFERENCES menus(id) ON DELETE CASCADE;
+ALTER TABLE pratos ADD CONSTRAINT fk_pratos_categorias_menu FOREIGN KEY (categoria_id) REFERENCES categorias_menu(id);
+ALTER TABLE promocoes ADD CONSTRAINT fk_promocoes_restaurantes FOREIGN KEY (restaurante_id) REFERENCES restaurantes(id);
+ALTER TABLE promocoes ADD CONSTRAINT fk_promocoes_pratos FOREIGN KEY (prato_id) REFERENCES pratos(id);
+ALTER TABLE pedidos ADD CONSTRAINT fk_pedidos_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE RESTRICT;
+ALTER TABLE pedidos ADD CONSTRAINT fk_pedidos_restaurantes FOREIGN KEY (restaurante_id) REFERENCES restaurantes(id) ON DELETE RESTRICT;
+ALTER TABLE itens_pedido ADD CONSTRAINT fk_itens_pedido_pedidos FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE;
+ALTER TABLE itens_pedido ADD CONSTRAINT fk_itens_pedido_pratos FOREIGN KEY (prato_id) REFERENCES pratos(id);
+ALTER TABLE enderecos_entrega ADD CONSTRAINT fk_enderecos_entrega_pedidos FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE;
+ALTER TABLE enderecos_entrega ADD CONSTRAINT fk_enderecos_entrega_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id);
+ALTER TABLE pagamentos ADD CONSTRAINT fk_pagamentos_pedidos FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE;
+ALTER TABLE pagamentos ADD CONSTRAINT fk_pagamentos_formas_pagamento FOREIGN KEY (forma_pagamento_id) REFERENCES formas_pagamento(id);
+ALTER TABLE entregas ADD CONSTRAINT fk_entregas_pedidos FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE;
+ALTER TABLE entregas ADD CONSTRAINT fk_entregas_usuarios FOREIGN KEY (entregador_id) REFERENCES usuarios(id);
+ALTER TABLE avaliacoes ADD CONSTRAINT fk_avaliacoes_pedidos FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE;
+ALTER TABLE avaliacoes ADD CONSTRAINT fk_avaliacoes_restaurantes FOREIGN KEY (restaurante_id) REFERENCES restaurantes(id);
+ALTER TABLE cupons_usuario ADD CONSTRAINT fk_cupons_usuario_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE;
+ALTER TABLE cupons_usuario ADD CONSTRAINT fk_cupons_usuario_cupons FOREIGN KEY (cupom_id) REFERENCES cupons(id) ON DELETE CASCADE;
+ALTER TABLE notificacoes ADD CONSTRAINT fk_notificacoes_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE;
 
 ## 5. Considerações de Implementação
 
@@ -711,5 +750,5 @@ ALTER TABLE `cupons_usuario` ADD CONSTRAINT `fk_cupons_usuario_cupons` FOREIGN K
 
 ***
 
-**Última atualização**: 16/09/2025  
+**Última atualização**: 17/09/2025  
 **Responsável**: Hugo Otávio
