@@ -351,8 +351,6 @@ As tabelas foram projetadas para cobrir o fluxo completo da aplicação, desde o
 
 Abaixo está um diagrama ER feito para modelar o banco de dados. Foi usado o diagrama UML de Entidade-Relacionamento, especificando a cardinalidade/muliplicidade.
 
-*(Nota: O diagrama visual precisará ser atualizado para refletir as mudanças de nome das entidades de `Restaurantes` para `Mercados` e de `Pratos` para `Produtos`)*
-
 ## 4\. Código SQL
 
 ```sql
