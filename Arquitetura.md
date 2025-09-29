@@ -1,6 +1,6 @@
 # 1. Arquitetura
 
-O QuickMarket adota uma arquitetura **client-server** com uma **API RESTful** como ponto central de comunicação. No back-end, utilizamos o padrão **MVC** para estruturar a lógica de negócios, dados e respostas, enquanto o front-end mantém **React/Next.js** com uma abordagem componentizada. Inicialmente, usamos uma abordagem monolítica para simplificar o desenvolvimento, mas a estrutura foi projetada para permitir uma transição futura para microservices, separando módulos como autenticação, pedidos e entregas.
+O QuickMarket adota uma arquitetura **client-server** com uma **API** como ponto central de comunicação. No back-end, utilizamos o padrão **MVC** para estruturar a lógica de negócios, dados e respostas, enquanto o front-end mantém **React/Next.js** com uma abordagem componentizada. A estrutura foi projetada em microservices, separando módulos como autenticação, pedidos e entregas.
 
 ## 1.1 Visão Geral
 - **Cliente (Front-End)**: Interface web/mobile construída em React/Next.js, consumindo a API via requisições HTTP (usando Axios ou Fetch).
@@ -15,7 +15,7 @@ O QuickMarket adota uma arquitetura **client-server** com uma **API RESTful** co
 ## 1.2 Fluxo de Dados
 1. O usuário acessa a interface (web/mobile) e faz login (POST /api/login com email/senha).
 2. O **Controller** de autenticação valida credenciais, consulta o **Model** de usuário no banco, gera um JWT e retorna ao cliente via **View** (JSON).
-3. O cliente envia requisições autenticadas (ex.: GET /api/restaurantes?lat=-23.55&lng=-46.63) com o token no header.
+3. O cliente envia requisições autenticadas com o token no header.
 4. O **Controller** correspondente processa a requisição, consulta o **Model** (banco ou cache) e retorna dados em JSON via **View**.
 5. O front-end renderiza os dados dinamicamente, usando componentes React.
 
