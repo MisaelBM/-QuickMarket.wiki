@@ -1,84 +1,227 @@
-# Introdução
+### 1. Introdução
 
-O backend do QuickMarket é responsável por gerenciar a lógica de negócios, interagir com o banco de dados, processar requisições do frontend e integrar com serviços externos, como APIs de geolocalização e pagamento. Ele segue uma abordagem RESTful para expor endpoints seguros e eficientes, garantindo escalabilidade e conformidade com padrões de segurança como LGPD. Esta documentação foi ajustada com base nas páginas de Arquitetura, Database, Design e Home do wiki, incorporando detalhes sobre prototipação, fluxos de dados atualizados, estrutura de banco de dados relevante e decisões arquiteturais consistentes
+O back-end do QuickMarket é um serviço em PHP responsável por autenticação, catálogos de mercados, carrinho, pedidos, cupons e avaliações. Ele expõe uma API HTTP simples baseada em rotas, com retorno JSON e integração a MySQL via PDO. Esta documentação segue a organização do Wiki oficial e referencia seus conceitos onde aplicável.
 
-# Requisitos do Backend
+Referência: [Wiki do projeto](https://github.com/MisaelBM/-QuickMarket/wiki)
 
-- Conectar-se com Banco de Dados (MySQL, conforme definido na documentação de Database).
-- Conectar-se com API de Geolocalização (ex.: Google Maps API para cálculos de distância e latitude/longitude).
-- Conectar-se com API de Pagamento (PagSeguro ou Mercado Pago, com armazenamento de transações seguras).
-- Fornecer APIs RESTful ao Front-end (usando autenticação JWT para sessões seguras).
-- Suportar escalabilidade com load balancing e caching (ex.: Redis para sessões).
-- Garantir segurança contra SQL Injection, rate limiting e proteção de dados pessoais.
 
-# Tecnologias
+### 2. Estrutura e Tecnologias
 
-O backend é desenvolvido em PHP 8.3 puro para maior controle e simplicidade inicial, com possibilidade de migração para frameworks como Laravel ou Slim no futuro para facilitar roteamento, autenticação e validações. Essa escolha alinha com a maturidade do PHP para aplicações web, compatibilidade com servidores como Apache/Nginx e integração com MySQL.
-Outras tecnologias integradas:
+- **Linguagem**: PHP 8+
+- **Roteamento**: Implementação própria (`App\Routes\Route`)
+- **Autoload**: Composer (PSR-4)
+- **Banco de Dados**: MySQL 8 (via PDO)
+- **Seed de dados**: script PHP com Faker
 
-- Banco de Dados: MySQL (detalhado na documentação de Database).
-- Autenticação: JWT para tokens seguros e sessões.
-- ORM: Prepared Statements nativos do PHP (ou Eloquent se migrado para Laravel).
-- Ferramentas de Prototipação: Draw.io para fluxogramas e Diagramas UML.
+Pastas principais:
 
-# Prototipação
+- `app/`
+  - `Controllers/`: controladores HTTP (ex.: `AuthController`, `MercadoController`, `CartController`)
+  - `Database/`: conexão (`Database.php`) e repositórios (ex.: `SessionRepository.php`)
+  - `Handlers/`: utilitários (ex.: `readEnv.php`)
+  - `Models/`: acesso a dados por domínio (ex.: `Mercado.php`, `Cart.php`, `Coupon.php`, `Review.php`)
+  - `Routes/`: definição e resolução de rotas (ex.: `web.php`)
+  - `Request.php`: abstração de request/response JSON e autenticação por token
+- `config/`: bootstrap e tratamento de exceções globais
+- `public/`: `index.php` para front-controller (entrada HTTP)
+- `scripts/`: `seed.php` p/ popular base de dados
+- `vendor/`: dependências do Composer
 
-Antes da implementação, o backend é prototipado usando fluxogramas para mapear fluxos lógicos (ex.: autenticação, criação de pedidos) e Diagramas de Classes UML para modelar entidades como Usuário, Restaurante e Pedido. Isso identifica gargalos precocemente e garante alinhamento com a arquitetura MVC. Ferramentas como Draw.io são usadas por sua integração com Google Drive e acessibilidade.
-Exemplo de Diagrama UML (simplificado):
+Composer (autoload e scripts):
 
-- Classe Usuario: Atributos (id, nome, email); Relações (1:N com Enderecos, Carrinho).
-- Classe Pedido: Atributos (id, status, total); Relações (N:1 com Usuario, Restaurante).
+```json
+{
+  "autoload": {
+    "psr-4": { "App\\": "app/", "Config\\": "config/" }
+  },
+  "require-dev": { "fakerphp/faker": "^1.24" },
+  "scripts": {
+    "seed": "php scripts/seed.php",
+    "seed:fresh": "php scripts/seed.php --fresh"
+  }
+}
+```
 
-# Arquitetura
 
-A arquitetura adota o padrão MVC (Model-View-Controller) para segregação de responsabilidades e escalabilidade, permitindo uma transição futura para microservices (ex.: separando autenticação e pedidos). Isso é consistente com a visão geral na documentação de Arquitetura:
+### 2.1 Back-End
 
-- Model: Gerencia dados e interage com MySQL (ex.: consultas otimizadas para entidades como usuarios, restaurantes).
-- View: Respostas JSON para API, sem templates HTML (frontend separado).
-- Controller: Processa requisições, valida entradas e coordena Model/View.
+#### 2.1.1 Prototipação
 
-Camadas adicionais:
+Fluxogramas e casos de uso definidos no Wiki nortearam os fluxos principais (login, navegação por mercados/menus, carrinho e checkout). Ver mais no [Wiki](https://github.com/MisaelBM/-QuickMarket/wiki).
 
-- Autenticação: JWT com expiração (1 hora) e refresh tokens.
-- Segurança: Prepared Statements para SQL, middleware para rate limiting.
-- Escalabilidade: Suporte a load balancing com PHP-FPM.
+#### 2.1.2 Código e Arquitetura
 
-# Fluxo de Dados
+- `public/index.php` atua como front-controller, carregando autoload e roteador.
+- `app/Routes/web.php` registra endpoints e aponta para métodos dos controladores.
+- `app/Request.php` padroniza leitura de JSON, envio de respostas e `requireAuth()` por Bearer Token.
+- `app/Database/Database.php` gerencia a conexão PDO lendo variáveis de ambiente via `Handlers/readEnv.php`.
+- `Models` encapsulam queries por domínio; `Controllers` orquestram request → service/model → response JSON.
 
-Alinhado com a documentação de Arquitetura, o fluxo segue o padrão client-server:
+Exemplo do `Request` (resposta JSON simplificada):
 
-1. Uma requisição é feita pelo frontend (ex.: POST /api/login com email/senha).
-2. O backend analisa a URL via sistema de rotas (PHP puro ou middleware em framework).
-3. O Controller valida entradas, consulta o Model (banco de dados ou cache) e processa o serviço (ex.: geolocalização para listar restaurantes próximos).
-4. O backend retorna JSON via View, com status de sucesso ou erro (ex.: HTTP 200 com dados ou 401 para autenticação falha).
+```php
+public function json($data, int $status = 200): void
+{
+    http_response_code($status);
+    header('Content-Type: application/json');
+    echo json_encode($data);
+}
+```
 
-Exemplo de Fluxo para Listar Restaurantes:
+#### 2.1.3 Banco de Dados
 
-- Requisição: GET /api/restaurantes?lat=-23.55&lng=-46.63 (com Authorization: Bearer <jwt>).</jwt>
-- Processamento: Controller consulta Model de Restaurantes no MySQL, filtra por distância usando geolocalização.
-- Resposta: Array JSON de restaurantes com id, nome, descricao e distancia_km.
+- Conexão via `PDO` com atributos de erro e fetch mode configurados.
+- Variáveis de ambiente esperadas: `DB_HOST`, `DB_NAME`, `DB_USER`/`DB_USERNAME`, `DB_PASS`/`DB_PASSWORD`, `DB_CHARSET`.
+- Script de seed utiliza Faker para dados de desenvolvimento.
 
-# APIs
 
-Aqui abaixo estão as APIs que o backend deve disponibilizar ao frontend
+### 2.2 Endpoints (HTTP API)
 
-- Login de Usuário
-- - Verificação no banco de dados se os dados enviados ao Back correspondem aos dados armazenados do usuário.
-- Lista de restaurantes com entrega disponível perto da sua localidade
-- Lista de menus do restaurante selecionado
-- Lista de pratos do menu do restaurante selecionado
-- CRUD (Create, Read, Update, Delete) para com o carrinho de compras do usuário
-- - Listagem, adição e remoção de itens do carrinho de compras do usuário
-- Verificação e iniciação de sessão de usuário
-- - Verificação ou Iniciação de uma sessão PHP do usuário
-- Lista de formas de pagamento aceitos pelo Restaurante
-- Execução do pagamento
-- Listar promoções do Restaurante
-- Cadastrar pedidos do Restaurante
-- Armazenamento de transações de pagamento
-- Armazenamento de avaliações de usuários
-- Lista de avaliações de usuários
-- Lista de cupons disponíveis para uso
+Base URL do serviço: depende do host local (ex.: `http://localhost:8000`). Todos os retornos são `application/json`.
 
-**Última atualização**: 15/09/2025  
+Rotas registradas em `app/Routes/web.php`:
+
+- **Saúde/Diagnóstico**
+  - `GET /` → `{ ok: true, db: <DB_NAME> }`
+
+- **Autenticação e Sessão**
+  - `POST /auth/login` → login e emissão de token
+  - `GET /auth/me` → dados do usuário autenticado
+  - `POST /auth/logout` → invalida sessão/token
+
+- **Mercados e Catálogo**
+  - `GET /mercados` → mercados próximos (`MercadoController::nearby`)
+  - `GET /mercados/menus?mercados_id=<id>` → menus de um mercado
+  - `GET /mercados/produtos?mercados_id=<id>&menu_id=<id>` → produtos de um menu
+  - `GET /mercados/payments?mercados_id=<id>` → métodos de pagamento suportados
+  - `GET /mercados/promotions?mercados_id=<id>` → promoções ativas
+
+- **Carrinho**
+  - `GET /cart` → obtém carrinho atual do usuário
+  - `POST /cart` → cria/substitui carrinho
+  - `POST /cart/items` → adiciona item
+  - `DELETE /cart/items/remove?id=<cartItemId>` → remove item (via query)
+
+- **Pagamentos**
+  - `POST /payments/execute` → execução de pagamento (stub)
+
+- **Pedidos**
+  - `POST /orders` → criação de pedido
+
+- **Avaliações**
+  - `GET /reviews` → lista avaliações
+  - `POST /reviews` → cria avaliação
+
+- **Cupons**
+  - `GET /coupons` → lista cupons ativos
+
+Notas:
+
+- Endpoints que exigem autenticação usam `Authorization: Bearer <token>` e, no servidor, `Request::requireAuth()` com `SessionRepository`.
+- Alguns filtros são recebidos por query string (ex.: `mercados_id`, `menu_id`).
+
+
+### 2.3 Modelos e Controladores
+
+- `MercadoController`
+  - `nearby()` → lista mercados próximos
+  - `menus()` → menus por mercado
+  - `produtos()` → produtos por menu de um mercado
+  - `paymentMethods()` → métodos de pagamento por mercado
+  - `promotions()` → promoções por mercado
+
+Outros controladores presentes: `AuthController`, `CartController`, `PaymentController`, `OrderController`, `ReviewController`, `CouponController`.
+
+Modelos relacionados (ilustrativos): `Mercado`, `Cart`, `Coupon`, `Review`, entre outros.
+
+
+### 3. Configuração e Execução Local
+
+Pré‑requisitos:
+
+- PHP 8+
+- MySQL 8 (com database criado)
+- Composer
+
+Passos:
+
+1. Configurar variáveis de ambiente (arquivo `.env` ou mecanismo suportado por `Handlers/readEnv.php`):
+   - `DB_HOST`, `DB_NAME`, `DB_USER`/`DB_USERNAME`, `DB_PASS`/`DB_PASSWORD`, `DB_CHARSET`.
+2. Instalar dependências do Composer (caso necessário para dev):
+   ```bash
+   composer dump-autoload
+   ```
+3. Executar seed (opcional em dev):
+   ```bash
+   composer run seed
+   # ou
+   composer run seed:fresh
+   ```
+4. Subir servidor embutido do PHP apontando para `public/`:
+   ```bash
+   php -S localhost:8000 -t public
+   ```
+
+
+### 4. Exemplos de Uso (cURL)
+
+Login:
+
+```bash
+curl -X POST http://localhost:8000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"user@example.com","password":"secret"}'
+```
+
+Listar mercados próximos:
+
+```bash
+curl 'http://localhost:8000/mercados'
+```
+
+Produtos por menu:
+
+```bash
+curl 'http://localhost:8000/mercados/produtos?mercados_id=1&menu_id=10'
+```
+
+Carrinho – adicionar item (autenticado):
+
+```bash
+curl -X POST http://localhost:8000/cart/items \
+  -H 'Authorization: Bearer <TOKEN>' \
+  -H 'Content-Type: application/json' \
+  -d '{"produto_id": 123, "quantidade": 2}'
+```
+
+
+### 5. Segurança e Boas Práticas
+
+- Use HTTPS em produção e armazene o token em header `Authorization`.
+- Valide e sanitize inputs no nível do controlador/modelo.
+- Restrinja CORS conforme necessidade do front-end.
+- Isolar credenciais via variáveis de ambiente; não versioná-las.
+- Trate exceções globalmente (ver `config/Exception.php`).
+
+
+### 6. Testes e Observabilidade
+
+- Há suporte a seed com dados fakes para facilitar testes manuais.
+- Recomenda-se adicionar PHPUnit para testes unitários e de integração, além de ferramentas como Sentry para monitoramento, seguindo diretrizes do [Wiki](https://github.com/MisaelBM/-QuickMarket/wiki).
+
+
+### 7. Decisões Técnicas
+
+- PHP com roteador leve para simplicidade e velocidade inicial; possibilidade futura de migração para framework (ex.: Laravel) conforme crescimento.
+- PDO por portabilidade e integração direta com MySQL.
+- Estrutura modular (Controllers/Models) para clareza e manutenção.
+
+
+### 8. Referências
+
+- Documentação geral: [Wiki do QuickMarket](https://github.com/MisaelBM/-QuickMarket/wiki)
+- PHP PDO: `https://www.php.net/manual/en/book.pdo.php`
+
+---  
+**Última atualização**: 29/09/2025  
 **Responsável**: Hugo Otávio
