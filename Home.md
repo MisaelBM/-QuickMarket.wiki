@@ -6,8 +6,8 @@ Esta documentação técnica detalha todos os aspectos do sistema, desde a arqui
 
 **Objetivos do Projeto**:
 
-  - Criar uma plataforma escalável que suporte milhares de usuários simultâneos.
-  - Garantir uma interface intuitiva e acessível, com suporte a dispositivos móveis e desktop.
+  - Criar uma plataforma escalável que suporte centenas de usuários simultâneos.
+  - Garantir uma interface intuitiva e acessível.
   - Implementar um back-end robusto para gerenciar pedidos, pagamentos e entregas em tempo real.
   - Assegurar conformidade com padrões de segurança, como LGPD, para proteção de dados pessoais.
 
@@ -15,7 +15,7 @@ Esta documentação técnica detalha todos os aspectos do sistema, desde a arqui
 
   - Cadastro e autenticação de usuários (clientes, **mercados**, administradores).
   - Gerenciamento de cardápios, pedidos e entregas.
-  - Integração com APIs externas para pagamentos, geolocalização e notificações.
+  - Integração com APIs externas para pagamentos.
   - Interface administrativa para relatórios e moderação.
 
 # 2\. Estrutura e Tecnologias
