@@ -4,7 +4,7 @@ Este documento define a estrutura do banco de dados do projeto Quick Market, det
 
 ## 1\. Sistema Gerenciador de Banco de Dados Relacional (SGBDR)
 
-Utilizaremos o **MySQL** como SGBDR devido à sua confiabilidade, ampla adoção e facilidade de gerenciamento para aplicações web. O MySQL suporta as necessidades de armazenamento de dados da aplicação, incluindo cadastros de usuários, mercados, pedidos e rastreamento de entregas.
+Utilizaremos o **Supabase** como SGBDR, que utiliza o **PostgreSQL**, devido à sua confiabilidade e facilidade de gerenciamento para aplicações web. O Supabase suporta as necessidades de armazenamento de dados da aplicação, incluindo cadastros de usuários, mercados, pedidos e rastreamento de entregas.
 
 ## 2\. Estrutura das Tabelas
 
@@ -12,340 +12,379 @@ As tabelas foram projetadas para cobrir o fluxo completo da aplicação, desde o
 
 ### 2.1 Tabelas de Usuários e Relacionados
 
-  - **usuarios**: Armazena informações dos clientes (e potencialmente outros tipos, como administradores).
+- **Comandos iniciais**: Comandos para criação e exclusão de bancos de dados no PostgreSQL, executados fora do script no terminal psql.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `nome`: VARCHAR(100) NOT NULL
-          - `email`: VARCHAR(255) UNIQUE NOT NULL
-          - `senha_hash`: VARCHAR(255) NOT NULL
-          - `tipo`: ENUM('cliente', 'admin') DEFAULT 'cliente'
-          - `data_nascimento`: DATE
-          - `ativo`: BOOLEAN DEFAULT TRUE
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - `updated_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP ON UPDATE CURRENT\_TIMESTAMP
+    - **Comandos**:
+        - `DROP DATABASE IF EXISTS quickmarket;`
+        - `CREATE DATABASE quickmarket;`
+        - `\c quickmarket`: Conecta ao banco de dados criado.
 
-  - **contatos**: Tabela genérica para contatos de usuários, mercados e representantes, evitando redundância.
+- **Tipos enumerados (ENUM)**: Definição de tipos ENUM para categorizar dados em tabelas.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `entidade_id`: INT NOT NULL (FK para usuarios.id, mercados.id ou representantes\_legais.id)
-          - `tipo_entidade`: ENUM('usuario', 'mercado', 'representante') NOT NULL
-          - `tipo_contato`: ENUM('email', 'telefone') NOT NULL
-          - `valor`: VARCHAR(255) NOT NULL
-          - `principal`: BOOLEAN DEFAULT FALSE
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-      - **Índice**: INDEX idx\_entidade\_tipo (entidade\_id, tipo\_entidade)
+    - **Tipos**:
+        - `tipo_usuario`: ENUM('cliente', 'admin')
+        - `status_mercado`: ENUM('aberto', 'fechado', 'manutencao')
+        - `status_pedido`: ENUM('pendente', 'confirmado', 'preparo', 'enviado', 'entregue', 'cancelado')
+        - `status_pagamento`: ENUM('pago', 'pendente', 'falhou', 'reembolsado')
+        - `status_entrega`: ENUM('agendado', 'coletado', 'em_rota', 'entregue', 'problema')
+        - `tipo_entidade_contato`: ENUM('usuario', 'mercado', 'representante')
+        - `tipo_contato`: ENUM('email', 'telefone')
+        - `tipo_entidade_imagem`: ENUM('mercado', 'produto', 'promocao')
+        - `tipo_notificacao`: ENUM('pedido', 'promocao', 'aviso')
 
-  - **endereco\_usuario**: Endereços cadastrados pelos usuários.
+- **Função de trigger**: Função para atualizar automaticamente o campo `updated_at` em tabelas.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `usuario_id`: INT NOT NULL (FK para usuarios.id)
-          - `rua`: VARCHAR(255) NOT NULL
-          - `numero`: VARCHAR(20)
-          - `complemento`: VARCHAR(100)
-          - `bairro`: VARCHAR(100) NOT NULL
-          - `cidade`: VARCHAR(100) NOT NULL
-          - `estado`: VARCHAR(50) NOT NULL
-          - `cep`: VARCHAR(20) NOT NULL
-          - `pais`: VARCHAR(50) DEFAULT 'Brasil'
-          - `latitude`: DECIMAL(10,8)
-          - `longitude`: DECIMAL(11,8)
-          - `principal`: BOOLEAN DEFAULT FALSE
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (usuario\_id) REFERENCES usuarios(id) ON DELETE CASCADE
+    - **Função**:
+        - `trigger_set_timestamp()`: Atualiza o campo `updated_at` com o valor `NOW()` antes de cada atualização.
+        - **Linguagem**: plpgsql
 
-  - **carrinho\_usuario**: Itens temporários no carrinho do usuário, com expiração implícita via jobs/triggers.
+- **usuarios**: Armazena informações dos clientes e outros tipos de usuários, como administradores.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `usuario_id`: INT NOT NULL (FK para usuarios.id)
-          - `produto_id`: INT NOT NULL (FK para produtos.id)
-          - `quantidade`: INT DEFAULT 1
-          - `observacoes`: TEXT
-          - `preco_unitario`: DECIMAL(10,2) NOT NULL
-          - `subtotal`: DECIMAL(10,2) GENERATED ALWAYS AS (quantidade \* preco\_unitario) STORED
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - `updated_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP ON UPDATE CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (usuario\_id) REFERENCES usuarios(id) ON DELETE CASCADE
-          - **FK**: FOREIGN KEY (produto\_id) REFERENCES produtos(id)
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `nome`: VARCHAR(100) NOT NULL
+        - `email`: VARCHAR(255) UNIQUE NOT NULL
+        - `senha_hash`: VARCHAR(255) NOT NULL
+        - `tipo`: tipo_usuario DEFAULT 'cliente'
+        - `data_nascimento`: DATE
+        - `ativo`: BOOLEAN DEFAULT TRUE
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
 
-  - **sessao\_usuario**: Gerencia sessões ativas e autenticação.
+- **endereco_usuario**: Endereços cadastrados pelos usuários.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `usuario_id`: INT NOT NULL (FK para usuarios.id)
-          - `token`: VARCHAR(255) UNIQUE NOT NULL
-          - `expiracao`: TIMESTAMP NOT NULL
-          - `dispositivo`: VARCHAR(100)
-          - `ip_address`: VARCHAR(45)
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (usuario\_id) REFERENCES usuarios(id) ON DELETE CASCADE
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `usuario_id`: INT NOT NULL
+        - `rua`: VARCHAR(255) NOT NULL
+        - `numero`: VARCHAR(20)
+        - `complemento`: VARCHAR(100)
+        - `bairro`: VARCHAR(100) NOT NULL
+        - `cidade`: VARCHAR(100) NOT NULL
+        - `estado`: VARCHAR(50) NOT NULL
+        - `cep`: VARCHAR(20) NOT NULL
+        - `pais`: VARCHAR(50) DEFAULT 'Brasil'
+        - `latitude`: NUMERIC(10,8)
+        - `longitude`: NUMERIC(11,8)
+        - `principal`: BOOLEAN DEFAULT FALSE
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 
-### 2.2 Tabelas de Mercados e Relacionados
+- **sessao_usuario**: Armazena informações de sessões de login dos usuários.
 
-  - **mercados**: Dados dos estabelecimentos.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `usuario_id`: INT NOT NULL
+        - `token`: VARCHAR(255) UNIQUE NOT NULL
+        - `expiracao`: TIMESTAMPTZ NOT NULL
+        - `dispositivo`: VARCHAR(100)
+        - `ip_address`: VARCHAR(45)
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `nome`: VARCHAR(200) NOT NULL
-          - `descricao`: TEXT
-          - `cnpj`: VARCHAR(20) UNIQUE NOT NULL
-          - `categoria_principal`: VARCHAR(100)
-          - `tempo_medio_preparo`: INT
-          - `taxa_entrega`: DECIMAL(10,2) DEFAULT 0
-          - `status`: ENUM('aberto', 'fechado', 'manutencao') DEFAULT 'aberto'
-          - `ativo`: BOOLEAN DEFAULT TRUE
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - `updated_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP ON UPDATE CURRENT\_TIMESTAMP
+- **mercados**: Armazena informações dos mercados cadastrados na plataforma.
 
-  - **representantes\_legais**: Representante do mercado (1:1 com mercados).
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `nome`: VARCHAR(200) NOT NULL
+        - `descricao`: TEXT
+        - `cnpj`: VARCHAR(20) UNIQUE NOT NULL
+        - `categoria_principal`: VARCHAR(100)
+        - `tempo_medio_preparo`: INT
+        - `taxa_entrega`: NUMERIC(10,2) DEFAULT 0
+        - `status`: status_mercado DEFAULT 'aberto'
+        - `ativo`: BOOLEAN DEFAULT TRUE
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **Trigger**: set_timestamp BEFORE UPDATE
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `mercado_id`: INT UNIQUE NOT NULL (FK para mercados.id)
-          - `nome`: VARCHAR(100) NOT NULL
-          - `cpf`: VARCHAR(14) UNIQUE NOT NULL
-          - `data_nascimento`: DATE
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (mercado\_id) REFERENCES mercados(id) ON DELETE CASCADE
+- **representantes_legais**: Armazena informações dos representantes legais dos mercados.
 
-  - **endereco\_mercado**: Endereços das filiais dos mercados.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `mercado_id`: INT UNIQUE NOT NULL
+        - `nome`: VARCHAR(100) NOT NULL
+        - `cpf`: VARCHAR(14) UNIQUE NOT NULL
+        - `data_nascimento`: DATE
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `mercado_id`: INT NOT NULL (FK para mercados.id)
-          - `rua`: VARCHAR(255) NOT NULL
-          - `numero`: VARCHAR(20)
-          - `complemento`: VARCHAR(100)
-          - `bairro`: VARCHAR(100) NOT NULL
-          - `cidade`: VARCHAR(100) NOT NULL
-          - `estado`: VARCHAR(50) NOT NULL
-          - `cep`: VARCHAR(20) NOT NULL
-          - `latitude`: DECIMAL(10,8)
-          - `longitude`: DECIMAL(11,8)
-          - `principal`: BOOLEAN DEFAULT FALSE
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (mercado\_id) REFERENCES mercados(id) ON DELETE CASCADE
+- **promocoes**: Registra promoções de mercados ou produtos específicos.
 
-  - **formas\_pagamento**: Formas de pagamento disponíveis globalmente.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `mercado_id`: INT
+        - `produto_id`: INT
+        - `nome`: VARCHAR(100) NOT NULL
+        - `descricao`: TEXT
+        - `desconto_percentual`: NUMERIC(5,2)
+        - `desconto_valor`: NUMERIC(10,2)
+        - `data_inicio`: DATE NOT NULL
+        - `data_fim`: DATE NOT NULL
+        - `limite_uso`: INT DEFAULT 1
+        - `ativo`: BOOLEAN DEFAULT TRUE
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id)
+        - **FK**: FOREIGN KEY (produto_id) REFERENCES produtos(id)
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `nome`: VARCHAR(50) NOT NULL
-          - `codigo`: VARCHAR(20) UNIQUE
-          - `ativo`: BOOLEAN DEFAULT TRUE
+- **endereco_mercado**: Endereços cadastrados pelos mercados.
 
-  - **formas\_pagamento\_mercado**: Relaciona mercados às formas de pagamento aceitas.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `mercado_id`: INT NOT NULL
+        - `rua`: VARCHAR(255) NOT NULL
+        - `numero`: VARCHAR(20)
+        - `complemento`: VARCHAR(100)
+        - `bairro`: VARCHAR(100) NOT NULL
+        - `cidade`: VARCHAR(100) NOT NULL
+        - `estado`: VARCHAR(50) NOT NULL
+        - `cep`: VARCHAR(20) NOT NULL
+        - `latitude`: NUMERIC(10,8)
+        - `longitude`: NUMERIC(11,8)
+        - `principal`: BOOLEAN DEFAULT FALSE
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `mercado_id`: INT NOT NULL (FK para mercados.id)
-          - `forma_pagamento_id`: INT NOT NULL (FK para formas\_pagamento.id)
-          - **FK**: FOREIGN KEY (mercado\_id) REFERENCES mercados(id) ON DELETE CASCADE
-          - **FK**: FOREIGN KEY (forma\_pagamento\_id) REFERENCES formas\_pagamento(id) ON DELETE CASCADE
-          - **Unique**: UNIQUE KEY unique\_mercado\_forma (mercado\_id, forma\_pagamento\_id)
+- **menus**: Armazena os menus dos mercados.
 
-### 2.3 Tabelas de Catálogo (Menus, Categorias e Produtos)
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `mercado_id`: INT NOT NULL
+        - `nome`: VARCHAR(100) NOT NULL
+        - `descricao`: TEXT
+        - `ativo`: BOOLEAN DEFAULT TRUE
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
 
-  - **menus**: Cardápios por mercado.
+- **categorias_menu**: Categorias dos menus para organizar produtos.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `mercado_id`: INT NOT NULL (FK para mercados.id)
-          - `nome`: VARCHAR(100) NOT NULL
-          - `descricao`: TEXT
-          - `ativo`: BOOLEAN DEFAULT TRUE
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (mercado\_id) REFERENCES mercados(id) ON DELETE CASCADE
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `menu_id`: INT
+        - `nome`: VARCHAR(100) NOT NULL
+        - `descricao`: VARCHAR(255)
+        - `ordem`: INT DEFAULT 0
+        - **FK**: FOREIGN KEY (menu_id) REFERENCES menus(id) ON DELETE SET NULL
 
-  - **categorias\_menu**: Categorias dos menus (globais ou por menu).
+- **produtos**: Armazena informações dos produtos disponíveis nos menus.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `menu_id`: INT (FK para menus.id, NULL para globais)
-          - `nome`: VARCHAR(100) NOT NULL
-          - `descricao`: VARCHAR(255)
-          - `ordem`: INT DEFAULT 0
-          - **FK**: FOREIGN KEY (menu\_id) REFERENCES menus(id) ON DELETE SET NULL
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `menu_id`: INT NOT NULL
+        - `categoria_id`: INT
+        - `nome`: VARCHAR(150) NOT NULL
+        - `descricao`: TEXT
+        - `preco`: NUMERIC(10,2) NOT NULL
+        - `tempo_preparo`: INT
+        - `disponivel`: BOOLEAN DEFAULT TRUE
+        - `imagem_url`: VARCHAR(500)
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (menu_id) REFERENCES menus(id) ON DELETE CASCADE
+        - **FK**: FOREIGN KEY (categoria_id) REFERENCES categorias_menu(id)
 
-  - **produtos**: Itens do catálogo.
+- **carrinho_usuario**: Itens temporários no carrinho do usuário.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `menu_id`: INT NOT NULL (FK para menus.id)
-          - `categoria_id`: INT (FK para categorias\_menu.id)
-          - `nome`: VARCHAR(150) NOT NULL
-          - `descricao`: TEXT
-          - `preco`: DECIMAL(10,2) NOT NULL
-          - `tempo_preparo`: INT
-          - `disponivel`: BOOLEAN DEFAULT TRUE
-          - `imagem_url`: VARCHAR(500)
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (menu\_id) REFERENCES menus(id) ON DELETE CASCADE
-          - **FK**: FOREIGN KEY (categoria\_id) REFERENCES categorias\_menu(id)
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `usuario_id`: INT NOT NULL
+        - `produto_id`: INT NOT NULL
+        - `quantidade`: INT DEFAULT 1
+        - `observacoes`: TEXT
+        - `preco_unitario`: NUMERIC(10,2) NOT NULL
+        - `subtotal`: NUMERIC(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+        - **FK**: FOREIGN KEY (produto_id) REFERENCES produtos(id)
+        - **Trigger**: set_timestamp BEFORE UPDATE
 
-  - **promocoes**: Promoções aplicáveis a mercados ou produtos.
+- **pedidos**: Registra os pedidos realizados pelos usuários.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `mercado_id`: INT (FK para mercados.id, NULL para globais)
-          - `produto_id`: INT (FK para produtos.id, NULL se não específico)
-          - `nome`: VARCHAR(100) NOT NULL
-          - `descricao`: TEXT
-          - `desconto_percentual`: DECIMAL(5,2)
-          - `desconto_valor`: DECIMAL(10,2)
-          - `data_inicio`: DATE NOT NULL
-          - `data_fim`: DATE NOT NULL
-          - `limite_uso`: INT DEFAULT 1
-          - `ativo`: BOOLEAN DEFAULT TRUE
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (mercado\_id) REFERENCES mercados(id)
-          - **FK**: FOREIGN KEY (produto\_id) REFERENCES produtos(id)
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `usuario_id`: INT NOT NULL
+        - `mercado_id`: INT NOT NULL
+        - `numero_pedido`: VARCHAR(50) UNIQUE NOT NULL
+        - `status`: status_pedido DEFAULT 'pendente'
+        - `total`: NUMERIC(10,2) NOT NULL
+        - `frete`: NUMERIC(10,2) DEFAULT 0
+        - `desconto_aplicado`: NUMERIC(10,2) DEFAULT 0
+        - `observacoes`: TEXT
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE RESTRICT
+        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE RESTRICT
+        - **Trigger**: set_timestamp BEFORE UPDATE
 
-### 2.4 Tabelas de Pedidos e Fluxo Principal
+- **itens_pedido**: Itens incluídos em cada pedido.
 
-  - **pedidos**: Registra pedidos finalizados.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `pedido_id`: INT NOT NULL
+        - `produto_id`: INT NOT NULL
+        - `quantidade`: INT NOT NULL
+        - `preco_unitario`: NUMERIC(10,2) NOT NULL
+        - `subtotal`: NUMERIC(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED
+        - `customizacoes`: JSONB
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+        - **FK**: FOREIGN KEY (produto_id) REFERENCES produtos(id)
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `usuario_id`: INT NOT NULL (FK para usuarios.id)
-          - `mercado_id`: INT NOT NULL (FK para mercados.id)
-          - `numero_pedido`: VARCHAR(50) UNIQUE NOT NULL
-          - `status`: ENUM('pendente', 'confirmado', 'preparo', 'enviado', 'entregue', 'cancelado') DEFAULT 'pendente'
-          - `total`: DECIMAL(10,2) NOT NULL
-          - `frete`: DECIMAL(10,2) DEFAULT 0
-          - `desconto_aplicado`: DECIMAL(10,2) DEFAULT 0
-          - `observacoes`: TEXT
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - `updated_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP ON UPDATE CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (usuario\_id) REFERENCES usuarios(id) ON DELETE RESTRICT
-          - **FK**: FOREIGN KEY (mercado\_id) REFERENCES mercados(id) ON DELETE RESTRICT
+- **formas_pagamento**: Formas de pagamento disponíveis.
 
-  - **itens\_pedido**: Detalha os itens de cada pedido.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `nome`: VARCHAR(50) NOT NULL
+        - `codigo`: VARCHAR(20) UNIQUE
+        - `ativo`: BOOLEAN DEFAULT TRUE
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `pedido_id`: INT NOT NULL (FK para pedidos.id)
-          - `produto_id`: INT NOT NULL (FK para produtos.id)
-          - `quantidade`: INT NOT NULL
-          - `preco_unitario`: DECIMAL(10,2) NOT NULL
-          - `subtotal`: DECIMAL(10,2) GENERATED ALWAYS AS (quantidade \* preco\_unitario) STORED
-          - `customizacoes`: JSON
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (pedido\_id) REFERENCES pedidos(id) ON DELETE CASCADE
-          - **FK**: FOREIGN KEY (produto\_id) REFERENCES produtos(id)
+- **formas_pagamento_mercado**: Relaciona formas de pagamento aceitas por cada mercado.
 
-  - **enderecos\_entrega**: Endereços específicos para cada pedido.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `mercado_id`: INT NOT NULL
+        - `forma_pagamento_id`: INT NOT NULL
+        - **Constraint**: UNIQUE (mercado_id, forma_pagamento_id)
+        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
+        - **FK**: FOREIGN KEY (forma_pagamento_id) REFERENCES formas_pagamento(id) ON DELETE CASCADE
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `pedido_id`: INT NOT NULL (FK para pedidos.id)
-          - `usuario_id`: INT NOT NULL (FK para usuarios.id)
-          - `rua`: VARCHAR(255) NOT NULL
-          - `numero`: VARCHAR(20)
-          - `complemento`: VARCHAR(100)
-          - `bairro`: VARCHAR(100) NOT NULL
-          - `cidade`: VARCHAR(100) NOT NULL
-          - `estado`: VARCHAR(50) NOT NULL
-          - `cep`: VARCHAR(20) NOT NULL
-          - `latitude`: DECIMAL(10,8)
-          - `longitude`: DECIMAL(11,8)
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (pedido\_id) REFERENCES pedidos(id) ON DELETE CASCADE
-          - **FK**: FOREIGN KEY (usuario\_id) REFERENCES usuarios(id)
+- **pagamentos**: Registra os pagamentos realizados para os pedidos.
 
-  - **pagamentos**: Transações de pagamento.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `pedido_id`: INT NOT NULL
+        - `forma_pagamento_id`: INT NOT NULL
+        - `valor`: NUMERIC(10,2) NOT NULL
+        - `status`: status_pagamento DEFAULT 'pendente'
+        - `transacao_id`: VARCHAR(100)
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+        - **FK**: FOREIGN KEY (forma_pagamento_id) REFERENCES formas_pagamento(id)
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `pedido_id`: INT NOT NULL (FK para pedidos.id)
-          - `forma_pagamento_id`: INT NOT NULL (FK para formas\_pagamento.id)
-          - `valor`: DECIMAL(10,2) NOT NULL
-          - `status`: ENUM('pago', 'pendente', 'falhou', 'reembolsado') DEFAULT 'pendente'
-          - `transacao_id`: VARCHAR(100)
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (pedido\_id) REFERENCES pedidos(id) ON DELETE CASCADE
-          - **FK**: FOREIGN KEY (forma\_pagamento\_id) REFERENCES formas\_pagamento(id)
+- **entregas**: Informações sobre a entrega dos pedidos.
 
-  - **entregas**: Rastreamento de entregas.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `pedido_id`: INT NOT NULL
+        - `status`: status_entrega DEFAULT 'agendado'
+        - `tempo_estimado`: INT
+        - `latitude_atual`: NUMERIC(10,8)
+        - `longitude_atual`: NUMERIC(11,8)
+        - `entregador_id`: INT
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+        - **FK**: FOREIGN KEY (entregador_id) REFERENCES usuarios(id)
+        - **Trigger**: set_timestamp BEFORE UPDATE
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `pedido_id`: INT NOT NULL (FK para pedidos.id)
-          - `status`: ENUM('agendado', 'coletado', 'em\_rota', 'entregue', 'problema') DEFAULT 'agendado'
-          - `tempo_estimado`: INT
-          - `latitude_atual`: DECIMAL(10,8)
-          - `longitude_atual`: DECIMAL(11,8)
-          - `entregador_id`: INT (FK para usuarios.id, NULL se terceirizado)
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - `updated_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP ON UPDATE CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (pedido\_id) REFERENCES pedidos(id) ON DELETE CASCADE
+- **enderecos_entrega**: Endereços associados às entregas dos pedidos.
 
-  - **avaliacoes**: Feedbacks de usuários sobre pedidos/mercados.
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `pedido_id`: INT NOT NULL
+        - `usuario_id`: INT NOT NULL
+        - `rua`: VARCHAR(255) NOT NULL
+        - `numero`: VARCHAR(20)
+        - `complemento`: VARCHAR(100)
+        - `bairro`: VARCHAR(100) NOT NULL
+        - `cidade`: VARCHAR(100) NOT NULL
+        - `estado`: VARCHAR(50) NOT NULL
+        - `cep`: VARCHAR(20) NOT NULL
+        - `pais`: VARCHAR(50) DEFAULT 'Brasil'
+        - `latitude`: NUMERIC(10,8)
+        - `longitude`: NUMERIC(11,8)
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `pedido_id`: INT NOT NULL (FK para pedidos.id)
-          - `mercado_id`: INT NOT NULL (FK para mercados.id)
-          - `nota_estrelas`: INT CHECK (nota\_estrelas BETWEEN 1 AND 5)
-          - `comentario`: TEXT
-          - `nota_entrega`: INT CHECK (nota\_entrega BETWEEN 1 AND 5)
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (pedido\_id) REFERENCES pedidos(id) ON DELETE CASCADE
-          - **FK**: FOREIGN KEY (mercado\_id) REFERENCES mercados(id)
+- **avaliacoes**: Avaliações dos pedidos e mercados.
 
-### 2.5 Tabelas Auxiliares
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `pedido_id`: INT NOT NULL
+        - `mercado_id`: INT NOT NULL
+        - `nota_estrelas`: INT CHECK (nota_estrelas BETWEEN 1 AND 5)
+        - `comentario`: TEXT
+        - `nota_entrega`: INT CHECK (nota_entrega BETWEEN 1 AND 5)
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id)
 
-  - **cupons**: Regras gerais de cupons/descontos.
+- **contatos**: Tabela polimórfica para contatos de usuários, mercados e representantes.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `codigo`: VARCHAR(50) UNIQUE NOT NULL
-          - `desconto_percentual`: DECIMAL(5,2)
-          - `desconto_valor`: DECIMAL(10,2)
-          - `data_inicio`: DATE NOT NULL
-          - `data_fim`: DATE NOT NULL
-          - `limite_uso_total`: INT
-          - `uso_atual`: INT DEFAULT 0
-          - `minimo_pedido`: DECIMAL(10,2)
-          - `ativo`: BOOLEAN DEFAULT TRUE
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `entidade_id`: INT NOT NULL
+        - `tipo_entidade`: tipo_entidade_contato NOT NULL
+        - `tipo_contato`: tipo_contato NOT NULL
+        - `valor`: VARCHAR(255) NOT NULL
+        - `principal`: BOOLEAN DEFAULT FALSE
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+        - **Índice**: INDEX idx_entidade_tipo (entidade_id, tipo_entidade)
 
-  - **cupons\_usuario**: Relaciona usuários aos cupons disponíveis.
+- **imagens**: Tabela polimórfica para imagens de mercados, produtos e promoções.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `usuario_id`: INT NOT NULL (FK para usuarios.id)
-          - `cupom_id`: INT NOT NULL (FK para cupons.id)
-          - `usos_restantes`: INT DEFAULT 1
-          - **FK**: FOREIGN KEY (usuario\_id) REFERENCES usuarios(id) ON DELETE CASCADE
-          - **FK**: FOREIGN KEY (cupom\_id) REFERENCES cupons(id) ON DELETE CASCADE
-          - **Unique**: UNIQUE KEY unique\_user\_cupom (usuario\_id, cupom\_id)
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `entidade_id`: INT NOT NULL
+        - `tipo_entidade`: tipo_entidade_imagem NOT NULL
+        - `url`: VARCHAR(500) NOT NULL
+        - `legenda`: VARCHAR(255)
+        - `ordem`: INT DEFAULT 0
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
 
-  - **notificacoes**: Notificações push ou in-app.
+- **notificacoes**: Armazena notificações enviadas aos usuários.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `usuario_id`: INT NOT NULL (FK para usuarios.id)
-          - `titulo`: VARCHAR(200) NOT NULL
-          - `mensagem`: TEXT NOT NULL
-          - `tipo`: ENUM('pedido', 'promocao', 'aviso') DEFAULT 'aviso'
-          - `lida`: BOOLEAN DEFAULT FALSE
-          - `data_envio`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
-          - **FK**: FOREIGN KEY (usuario\_id) REFERENCES usuarios(id) ON DELETE CASCADE
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `usuario_id`: INT NOT NULL
+        - `titulo`: VARCHAR(200) NOT NULL
+        - `mensagem`: TEXT NOT NULL
+        - `tipo`: tipo_notificacao DEFAULT 'aviso'
+        - `lida`: BOOLEAN DEFAULT FALSE
+        - `data_envio`: TIMESTAMPTZ DEFAULT NOW()
+        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 
-  - **imagens**: Fotos de mercados, produtos ou promoções.
+- **cupons**: Registra cupons de desconto disponíveis.
 
-      - **Campos**:
-          - `id`: INT AUTO\_INCREMENT PRIMARY KEY
-          - `entidade_id`: INT NOT NULL
-          - `tipo_entidade`: ENUM('mercado', 'produto', 'promocao') NOT NULL
-          - `url`: VARCHAR(500) NOT NULL
-          - `legenda`: VARCHAR(255)
-          - `ordem`: INT DEFAULT 0
-          - `created_at`: TIMESTAMP DEFAULT CURRENT\_TIMESTAMP
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `codigo`: VARCHAR(50) UNIQUE NOT NULL
+        - `desconto_percentual`: NUMERIC(5,2)
+        - `desconto_valor`: NUMERIC(10,2)
+        - `data_inicio`: DATE NOT NULL
+        - `data_fim`: DATE NOT NULL
+        - `limite_uso_total`: INT
+        - `uso_atual`: INT DEFAULT 0
+        - `minimo_pedido`: NUMERIC(10,2)
+        - `ativo`: BOOLEAN DEFAULT TRUE
+        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+
+- **cupons_usuario**: Relaciona cupons disponíveis para cada usuário.
+
+    - **Campos**:
+        - `id`: SERIAL PRIMARY KEY
+        - `usuario_id`: INT NOT NULL
+        - `cupom_id`: INT NOT NULL
+        - `usos_restantes`: INT DEFAULT 1
+        - **Constraint**: UNIQUE (usuario_id, cupom_id)
+        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+        - **FK**: FOREIGN KEY (cupom_id) REFERENCES cupons(id) ON DELETE CASCADE
+
+- **Índices**: Índices para otimização de consultas.
+
+    - **Índice**:
+        - `idx_entidade_tipo`: INDEX (entidade_id, tipo_entidade) ON contatos
+
+- **Triggers**: Gatilhos para atualizar automaticamente o campo `updated_at`.
+
+    - **Triggers**:
+        - `set_timestamp` ON usuarios BEFORE UPDATE
+        - `set_timestamp` ON carrinho_usuario BEFORE UPDATE
+        - `set_timestamp` ON mercados BEFORE UPDATE
+        - `set_timestamp` ON pedidos BEFORE UPDATE
+        - `set_timestamp` ON entregas BEFORE UPDATE
+        - **Função**: EXECUTE PROCEDURE trigger_set_timestamp()
 
 ## 3\. Diagrama ER - Modelo do Banco de Dados
 
@@ -354,37 +393,59 @@ Abaixo está um diagrama ER feito para modelar o banco de dados. Foi usado o dia
 ## 4\. Código SQL
 
 ```sql
--- Delete o banco de dados se ele existir
-DROP DATABASE IF EXISTS quickmarket;
+-- No PostgreSQL, a criação e exclusão de bancos de dados geralmente são feitas fora do script.
+-- Você pode usar os seguintes comandos no seu terminal psql:
+--
+-- DROP DATABASE IF EXISTS quickmarket;
+-- CREATE DATABASE quickmarket;
+--
+-- E para se conectar ao banco de dados criado:
+-- \c quickmarket
 
--- Crie o banco de dados
-CREATE DATABASE quickmarket CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- -----------------------------------------------------
+-- DEFINIÇÃO DOS TIPOS ENUMERADOS (ENUM)
+-- -----------------------------------------------------
+CREATE TYPE tipo_usuario AS ENUM('cliente', 'admin');
+CREATE TYPE status_mercado AS ENUM('aberto', 'fechado', 'manutencao');
+CREATE TYPE status_pedido AS ENUM('pendente', 'confirmado', 'preparo', 'enviado', 'entregue', 'cancelado');
+CREATE TYPE status_pagamento AS ENUM('pago', 'pendente', 'falhou', 'reembolsado');
+CREATE TYPE status_entrega AS ENUM('agendado', 'coletado', 'em_rota', 'entregue', 'problema');
+CREATE TYPE tipo_entidade_contato AS ENUM('usuario', 'mercado', 'representante');
+CREATE TYPE tipo_contato AS ENUM('email', 'telefone');
+CREATE TYPE tipo_entidade_imagem AS ENUM('mercado', 'produto', 'promocao');
+CREATE TYPE tipo_notificacao AS ENUM('pedido', 'promocao', 'aviso');
 
--- Use o banco de dados criado
-USE quickmarket;
+-- -----------------------------------------------------
+-- FUNÇÃO DE TRIGGER PARA ATUALIZAR O CAMPO updated_at
+-- -----------------------------------------------------
+CREATE OR REPLACE FUNCTION trigger_set_timestamp()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
 
 -- -----------------------------------------------------
 -- Table `usuarios`
 -- -----------------------------------------------------
 CREATE TABLE usuarios (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     senha_hash VARCHAR(255) NOT NULL,
-    tipo ENUM('cliente', 'admin') DEFAULT 'cliente',
+    tipo tipo_usuario DEFAULT 'cliente',
     data_nascimento DATE,
     ativo BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `endereco_usuario`
--- CORREÇÃO APLICADA: Mantida a relação 1-para-1 conforme solicitado,
--- adicionando uma constraint UNIQUE em `usuario_id`.
 -- -----------------------------------------------------
 CREATE TABLE endereco_usuario (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     usuario_id INT NOT NULL,
     rua VARCHAR(255) NOT NULL,
     numero VARCHAR(20),
@@ -394,78 +455,77 @@ CREATE TABLE endereco_usuario (
     estado VARCHAR(50) NOT NULL,
     cep VARCHAR(20) NOT NULL,
     pais VARCHAR(50) DEFAULT 'Brasil',
-    latitude DECIMAL(10,8),
-    longitude DECIMAL(11,8),
+    latitude NUMERIC(10,8),
+    longitude NUMERIC(11,8),
     principal BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `sessao_usuario`
--- CORREÇÃO APLICADA: Relação 1-para-N (um usuário pode ter várias sessões).
 -- -----------------------------------------------------
 CREATE TABLE sessao_usuario (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     usuario_id INT NOT NULL,
     token VARCHAR(255) UNIQUE NOT NULL,
-    expiracao TIMESTAMP NOT NULL,
+    expiracao TIMESTAMPTZ NOT NULL,
     dispositivo VARCHAR(100),
     ip_address VARCHAR(45),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `mercados`
 -- -----------------------------------------------------
 CREATE TABLE mercados (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     nome VARCHAR(200) NOT NULL,
     descricao TEXT,
     cnpj VARCHAR(20) UNIQUE NOT NULL,
     categoria_principal VARCHAR(100),
     tempo_medio_preparo INT,
-    taxa_entrega DECIMAL(10,2) DEFAULT 0,
-    status ENUM('aberto', 'fechado', 'manutencao') DEFAULT 'aberto',
+    taxa_entrega NUMERIC(10,2) DEFAULT 0,
+    status status_mercado DEFAULT 'aberto',
     ativo BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `representantes_legais`
 -- -----------------------------------------------------
 CREATE TABLE representantes_legais (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     mercado_id INT UNIQUE NOT NULL,
     nome VARCHAR(100) NOT NULL,
     cpf VARCHAR(14) UNIQUE NOT NULL,
     data_nascimento DATE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `promocoes`
 -- -----------------------------------------------------
 CREATE TABLE promocoes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     mercado_id INT,
     produto_id INT,
     nome VARCHAR(100) NOT NULL,
     descricao TEXT,
-    desconto_percentual DECIMAL(5,2),
-    desconto_valor DECIMAL(10,2),
+    desconto_percentual NUMERIC(5,2),
+    desconto_valor NUMERIC(10,2),
     data_inicio DATE NOT NULL,
     data_fim DATE NOT NULL,
     limite_uso INT DEFAULT 1,
     ativo BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `endereco_mercado`
 -- -----------------------------------------------------
 CREATE TABLE endereco_mercado (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     mercado_id INT NOT NULL,
     rua VARCHAR(255) NOT NULL,
     numero VARCHAR(20),
@@ -474,29 +534,29 @@ CREATE TABLE endereco_mercado (
     cidade VARCHAR(100) NOT NULL,
     estado VARCHAR(50) NOT NULL,
     cep VARCHAR(20) NOT NULL,
-    latitude DECIMAL(10,8),
-    longitude DECIMAL(11,8),
+    latitude NUMERIC(10,8),
+    longitude NUMERIC(11,8),
     principal BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `menus`
 -- -----------------------------------------------------
 CREATE TABLE menus (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     mercado_id INT NOT NULL,
     nome VARCHAR(100) NOT NULL,
     descricao TEXT,
     ativo BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `categorias_menu`
 -- -----------------------------------------------------
 CREATE TABLE categorias_menu (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     menu_id INT,
     nome VARCHAR(100) NOT NULL,
     descricao VARCHAR(255),
@@ -507,71 +567,69 @@ CREATE TABLE categorias_menu (
 -- Table `produtos`
 -- -----------------------------------------------------
 CREATE TABLE produtos (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     menu_id INT NOT NULL,
     categoria_id INT,
     nome VARCHAR(150) NOT NULL,
     descricao TEXT,
-    preco DECIMAL(10,2) NOT NULL,
+    preco NUMERIC(10,2) NOT NULL,
     tempo_preparo INT,
     disponivel BOOLEAN DEFAULT TRUE,
     imagem_url VARCHAR(500),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `carrinho_usuario`
--- CORREÇÃO APLICADA: Relação 1-para-N (um usuário pode ter vários itens no carrinho).
 -- -----------------------------------------------------
 CREATE TABLE carrinho_usuario (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     usuario_id INT NOT NULL,
     produto_id INT NOT NULL,
     quantidade INT DEFAULT 1,
     observacoes TEXT,
-    preco_unitario DECIMAL(10,2) NOT NULL,
-    subtotal DECIMAL(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    preco_unitario NUMERIC(10,2) NOT NULL,
+    subtotal NUMERIC(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `pedidos`
 -- -----------------------------------------------------
 CREATE TABLE pedidos (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     usuario_id INT NOT NULL,
     mercado_id INT NOT NULL,
     numero_pedido VARCHAR(50) UNIQUE NOT NULL,
-    status ENUM('pendente', 'confirmado', 'preparo', 'enviado', 'entregue', 'cancelado') DEFAULT 'pendente',
-    total DECIMAL(10,2) NOT NULL,
-    frete DECIMAL(10,2) DEFAULT 0,
-    desconto_aplicado DECIMAL(10,2) DEFAULT 0,
+    status status_pedido DEFAULT 'pendente',
+    total NUMERIC(10,2) NOT NULL,
+    frete NUMERIC(10,2) DEFAULT 0,
+    desconto_aplicado NUMERIC(10,2) DEFAULT 0,
     observacoes TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `itens_pedido`
--- CORREÇÃO APLICADA: Relação 1-para-N com `pedidos`.
 -- -----------------------------------------------------
 CREATE TABLE itens_pedido (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     pedido_id INT NOT NULL,
     produto_id INT NOT NULL,
     quantidade INT NOT NULL,
-    preco_unitario DECIMAL(10,2) NOT NULL,
-    subtotal DECIMAL(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED,
-    customizacoes JSON,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    preco_unitario NUMERIC(10,2) NOT NULL,
+    subtotal NUMERIC(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED,
+    customizacoes JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `formas_pagamento`
 -- -----------------------------------------------------
 CREATE TABLE formas_pagamento (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     nome VARCHAR(50) NOT NULL,
     codigo VARCHAR(20) UNIQUE,
     ativo BOOLEAN DEFAULT TRUE
@@ -579,49 +637,47 @@ CREATE TABLE formas_pagamento (
 
 -- -----------------------------------------------------
 -- Table `formas_pagamento_mercado` (Join Table)
--- CORREÇÃO APLICADA: Relação N-para-N entre `mercados` e `formas_pagamento`.
 -- -----------------------------------------------------
 CREATE TABLE formas_pagamento_mercado (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     mercado_id INT NOT NULL,
     forma_pagamento_id INT NOT NULL,
-    UNIQUE KEY unique_mercado_forma (mercado_id, forma_pagamento_id)
+    CONSTRAINT unique_mercado_forma UNIQUE (mercado_id, forma_pagamento_id)
 );
 
 -- -----------------------------------------------------
 -- Table `pagamentos`
 -- -----------------------------------------------------
 CREATE TABLE pagamentos (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     pedido_id INT NOT NULL,
     forma_pagamento_id INT NOT NULL,
-    valor DECIMAL(10,2) NOT NULL,
-    status ENUM('pago', 'pendente', 'falhou', 'reembolsado') DEFAULT 'pendente',
+    valor NUMERIC(10,2) NOT NULL,
+    status status_pagamento DEFAULT 'pendente',
     transacao_id VARCHAR(100),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `entregas`
--- CORREÇÃO APLICADA: Relação 1-para-1 com `pedidos` (UNIQUE em `pedido_id`).
 -- -----------------------------------------------------
 CREATE TABLE entregas (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     pedido_id INT NOT NULL,
-    status ENUM('agendado', 'coletado', 'em_rota', 'entregue', 'problema') DEFAULT 'agendado',
+    status status_entrega DEFAULT 'agendado',
     tempo_estimado INT,
-    latitude_atual DECIMAL(10,8),
-    longitude_atual DECIMAL(11,8),
+    latitude_atual NUMERIC(10,8),
+    longitude_atual NUMERIC(11,8),
     entregador_id INT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `enderecos_entrega`
 -- -----------------------------------------------------
 CREATE TABLE enderecos_entrega (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     pedido_id INT NOT NULL,
     usuario_id INT NOT NULL,
     rua VARCHAR(255) NOT NULL,
@@ -632,98 +688,130 @@ CREATE TABLE enderecos_entrega (
     estado VARCHAR(50) NOT NULL,
     cep VARCHAR(20) NOT NULL,
     pais VARCHAR(50) DEFAULT 'Brasil',
-    latitude DECIMAL(10,8),
-    longitude DECIMAL(11,8),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    latitude NUMERIC(10,8),
+    longitude NUMERIC(11,8),
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `avaliacoes`
 -- -----------------------------------------------------
 CREATE TABLE avaliacoes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     pedido_id INT NOT NULL,
     mercado_id INT NOT NULL,
     nota_estrelas INT CHECK (nota_estrelas BETWEEN 1 AND 5),
     comentario TEXT,
     nota_entrega INT CHECK (nota_entrega BETWEEN 1 AND 5),
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `contatos` (Polymorphic)
--- CORREÇÃO APLICADA: Relação 1-para-N, modelada para ser polimórfica.
 -- -----------------------------------------------------
 CREATE TABLE contatos (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     entidade_id INT NOT NULL,
-    tipo_entidade ENUM('usuario', 'mercado', 'representante') NOT NULL,
-    tipo_contato ENUM('email', 'telefone') NOT NULL,
+    tipo_entidade tipo_entidade_contato NOT NULL,
+    tipo_contato tipo_contato NOT NULL,
     valor VARCHAR(255) NOT NULL,
     principal BOOLEAN DEFAULT FALSE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    INDEX idx_entidade_tipo (entidade_id, tipo_entidade)
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `imagens` (Polymorphic)
 -- -----------------------------------------------------
 CREATE TABLE imagens (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     entidade_id INT NOT NULL,
-    tipo_entidade ENUM('mercado', 'produto', 'promocao') NOT NULL,
+    tipo_entidade tipo_entidade_imagem NOT NULL,
     url VARCHAR(500) NOT NULL,
     legenda VARCHAR(255),
     ordem INT DEFAULT 0,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `notificacoes`
 -- -----------------------------------------------------
 CREATE TABLE notificacoes (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     usuario_id INT NOT NULL,
     titulo VARCHAR(200) NOT NULL,
     mensagem TEXT NOT NULL,
-    tipo ENUM('pedido', 'promocao', 'aviso') DEFAULT 'aviso',
+    tipo tipo_notificacao DEFAULT 'aviso',
     lida BOOLEAN DEFAULT FALSE,
-    data_envio TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    data_envio TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `cupons`
 -- -----------------------------------------------------
 CREATE TABLE cupons (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     codigo VARCHAR(50) UNIQUE NOT NULL,
-    desconto_percentual DECIMAL(5,2),
-    desconto_valor DECIMAL(10,2),
+    desconto_percentual NUMERIC(5,2),
+    desconto_valor NUMERIC(10,2),
     data_inicio DATE NOT NULL,
     data_fim DATE NOT NULL,
     limite_uso_total INT,
     uso_atual INT DEFAULT 0,
-    minimo_pedido DECIMAL(10,2),
+    minimo_pedido NUMERIC(10,2),
     ativo BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- -----------------------------------------------------
 -- Table `cupons_usuario` (Join Table)
--- CORREÇÃO APLICADA: Relação N-para-N entre `usuarios` e `cupons`.
 -- -----------------------------------------------------
 CREATE TABLE cupons_usuario (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id SERIAL PRIMARY KEY,
     usuario_id INT NOT NULL,
     cupom_id INT NOT NULL,
     usos_restantes INT DEFAULT 1,
-    UNIQUE KEY unique_user_cupom (usuario_id, cupom_id)
+    CONSTRAINT unique_user_cupom UNIQUE (usuario_id, cupom_id)
 );
+
+
+-- -----------------------------------------------------
+-- CRIAÇÃO DOS ÍNDICES
+-- -----------------------------------------------------
+CREATE INDEX idx_entidade_tipo ON contatos(entidade_id, tipo_entidade);
+
+
+-- -----------------------------------------------------
+-- CRIAÇÃO DOS GATILHOS (TRIGGERS) PARA O CAMPO updated_at
+-- -----------------------------------------------------
+CREATE TRIGGER set_timestamp
+BEFORE UPDATE ON usuarios
+FOR EACH ROW
+EXECUTE PROCEDURE trigger_set_timestamp();
+
+CREATE TRIGGER set_timestamp
+BEFORE UPDATE ON carrinho_usuario
+FOR EACH ROW
+EXECUTE PROCEDURE trigger_set_timestamp();
+
+CREATE TRIGGER set_timestamp
+BEFORE UPDATE ON mercados
+FOR EACH ROW
+EXECUTE PROCEDURE trigger_set_timestamp();
+
+CREATE TRIGGER set_timestamp
+BEFORE UPDATE ON pedidos
+FOR EACH ROW
+EXECUTE PROCEDURE trigger_set_timestamp();
+
+CREATE TRIGGER set_timestamp
+BEFORE UPDATE ON entregas
+FOR EACH ROW
+EXECUTE PROCEDURE trigger_set_timestamp();
+
 
 -- -----------------------------------------------------
 -- ADICIONANDO AS CONSTRAINTS FOREIGN KEY
 -- -----------------------------------------------------
-
 ALTER TABLE endereco_usuario ADD CONSTRAINT fk_endereco_usuario_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE;
 ALTER TABLE carrinho_usuario ADD CONSTRAINT fk_carrinho_usuario_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE;
 ALTER TABLE carrinho_usuario ADD CONSTRAINT fk_carrinho_usuario_produtos FOREIGN KEY (produto_id) REFERENCES produtos(id);
@@ -771,5 +859,5 @@ ALTER TABLE notificacoes ADD CONSTRAINT fk_notificacoes_usuarios FOREIGN KEY (us
 
 -----
 
-**Última atualização**: 17/09/2025  
+**Última atualização**: 29/09/2025  
 **Responsável**: Hugo Otávio
