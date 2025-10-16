@@ -115,5 +115,5 @@ Diagramas de Classes são evitados no front-end devido à natureza componentizad
 
 ---
 
-**Última atualização:** 14/09/2025  
+**Última atualização:** 16/10/2025  
 **Responsável:** Hugo Otávio
