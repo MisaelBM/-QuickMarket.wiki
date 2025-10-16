@@ -1,4 +1,4 @@
-# 1. Arquitetura
+# Arquitetura
 
 O QuickMarket adota uma arquitetura client-server com uma API como ponto central de comunicação. No back-end, utilizamos o padrão MVC para estruturar a lógica de negócios, dados e respostas, enquanto o front-end mantém React/Next.js com uma abordagem componentizada. A estrutura foi projetada em microservices, separando módulos como autenticação, pedidos e entregas.
 
