@@ -219,5 +219,5 @@ curl -X POST http://localhost:8000/cart/items \
 
 ---
 
-**Última atualização:** 29/09/2025  
+**Última atualização:** 16/10/2025  
 **Responsável:** Hugo Otávio
