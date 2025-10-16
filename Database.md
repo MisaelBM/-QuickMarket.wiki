@@ -1,396 +1,490 @@
-# Estrutura do Banco de Dados
+# Introdução
 
-Este documento define a estrutura do banco de dados do projeto Quick Market, detalhando as entidades, relacionamentos e os campos de cada tabela. O objetivo é garantir um banco de dados robusto, escalável e alinhado às funcionalidades de uma aplicação de delivery semelhante ao iFood.
+Este documento define a estrutura do banco de dados do projeto QuickMarket, detalhando as entidades, relacionamentos e os campos de cada tabela. O objetivo é garantir um banco de dados robusto, escalável e alinhado às funcionalidades de uma plataforma de marketplace de supermercado online.
 
-## 1\. Sistema Gerenciador de Banco de Dados Relacional (SGBDR)
+## Sistema Gerenciador de Banco de Dados
 
-Utilizaremos o **Supabase** como SGBDR, que utiliza o **PostgreSQL**, devido à sua confiabilidade e facilidade de gerenciamento para aplicações web. O Supabase suporta as necessidades de armazenamento de dados da aplicação, incluindo cadastros de usuários, mercados, pedidos e rastreamento de entregas.
+Utilizaremos o Supabase como SGBDR, que utiliza o PostgreSQL, devido à sua confiabilidade e facilidade de gerenciamento para aplicações web. O Supabase suporta as necessidades de armazenamento de dados da aplicação, incluindo cadastros de usuários, mercados, pedidos e rastreamento de entregas.
 
-## 2\. Estrutura das Tabelas
+## Estrutura Geral
 
 As tabelas foram projetadas para cobrir o fluxo completo da aplicação, desde o cadastro de usuários e mercados até o processamento de pedidos, pagamentos e entregas. Abaixo, listamos as tabelas com seus respectivos campos e relacionamentos, seguindo práticas de normalização (3NF) e integridade referencial via chaves estrangeiras (FK). Campos comuns como `created_at` e `updated_at` (TIMESTAMP) são incluídos para auditoria.
 
-### 2.1 Tabelas de Usuários e Relacionados
+## Comandos Iniciais
 
-- **Comandos iniciais**: Comandos para criação e exclusão de bancos de dados no PostgreSQL, executados fora do script no terminal psql.
+### Comandos iniciais:
 
-    - **Comandos**:
-        - `DROP DATABASE IF EXISTS quickmarket;`
-        - `CREATE DATABASE quickmarket;`
-        - `\c quickmarket`: Conecta ao banco de dados criado.
+Comandos para criação e exclusão de bancos de dados no PostgreSQL, executados fora do script no terminal psql.
 
-- **Tipos enumerados (ENUM)**: Definição de tipos ENUM para categorizar dados em tabelas.
+**Comandos:**
 
-    - **Tipos**:
-        - `tipo_usuario`: ENUM('cliente', 'admin')
-        - `status_mercado`: ENUM('aberto', 'fechado', 'manutencao')
-        - `status_pedido`: ENUM('pendente', 'confirmado', 'preparo', 'enviado', 'entregue', 'cancelado')
-        - `status_pagamento`: ENUM('pago', 'pendente', 'falhou', 'reembolsado')
-        - `status_entrega`: ENUM('agendado', 'coletado', 'em_rota', 'entregue', 'problema')
-        - `tipo_entidade_contato`: ENUM('usuario', 'mercado', 'representante')
-        - `tipo_contato`: ENUM('email', 'telefone')
-        - `tipo_entidade_imagem`: ENUM('mercado', 'produto', 'promocao')
-        - `tipo_notificacao`: ENUM('pedido', 'promocao', 'aviso')
+```sql
+DROP DATABASE IF EXISTS quickmarket;
+CREATE DATABASE quickmarket;
+```
 
-- **Função de trigger**: Função para atualizar automaticamente o campo `updated_at` em tabelas.
+- `\c quickmarket`: Conecta ao banco de dados criado.
 
-    - **Função**:
-        - `trigger_set_timestamp()`: Atualiza o campo `updated_at` com o valor `NOW()` antes de cada atualização.
-        - **Linguagem**: plpgsql
+### Tipos enumerados (ENUM):
 
-- **usuarios**: Armazena informações dos clientes e outros tipos de usuários, como administradores.
+Definição de tipos ENUM para categorizar dados em tabelas.
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `nome`: VARCHAR(100) NOT NULL
-        - `email`: VARCHAR(255) UNIQUE NOT NULL
-        - `senha_hash`: VARCHAR(255) NOT NULL
-        - `tipo`: tipo_usuario DEFAULT 'cliente'
-        - `data_nascimento`: DATE
-        - `ativo`: BOOLEAN DEFAULT TRUE
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
+**Tipos:**
 
-- **endereco_usuario**: Endereços cadastrados pelos usuários.
+- `tipo_usuario`: ENUM('cliente', 'admin')
+- `status_mercado`: ENUM('aberto', 'fechado', 'manutencao')
+- `status_pedido`: ENUM('pendente', 'confirmado', 'preparo', 'enviado', 'entregue', 'cancelado')
+- `status_pagamento`: ENUM('pago', 'pendente', 'falhou', 'reembolsado')
+- `status_entrega`: ENUM('agendado', 'coletado', 'em_rota', 'entregue', 'problema')
+- `tipo_entidade_contato`: ENUM('usuario', 'mercado', 'representante')
+- `tipo_contato`: ENUM('email', 'telefone')
+- `tipo_entidade_imagem`: ENUM('mercado', 'produto', 'promocao')
+- `tipo_notificacao`: ENUM('pedido', 'promocao', 'aviso')
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `usuario_id`: INT NOT NULL
-        - `rua`: VARCHAR(255) NOT NULL
-        - `numero`: VARCHAR(20)
-        - `complemento`: VARCHAR(100)
-        - `bairro`: VARCHAR(100) NOT NULL
-        - `cidade`: VARCHAR(100) NOT NULL
-        - `estado`: VARCHAR(50) NOT NULL
-        - `cep`: VARCHAR(20) NOT NULL
-        - `pais`: VARCHAR(50) DEFAULT 'Brasil'
-        - `latitude`: NUMERIC(10,8)
-        - `longitude`: NUMERIC(11,8)
-        - `principal`: BOOLEAN DEFAULT FALSE
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+### Função de trigger:
 
-- **sessao_usuario**: Armazena informações de sessões de login dos usuários.
+Função para atualizar automaticamente o campo `updated_at` em tabelas.
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `usuario_id`: INT NOT NULL
-        - `token`: VARCHAR(255) UNIQUE NOT NULL
-        - `expiracao`: TIMESTAMPTZ NOT NULL
-        - `dispositivo`: VARCHAR(100)
-        - `ip_address`: VARCHAR(45)
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+**Função:**
 
-- **mercados**: Armazena informações dos mercados cadastrados na plataforma.
+- `trigger_set_timestamp()`: Atualiza o campo `updated_at` com o valor `NOW()` antes de cada atualização.
+- Linguagem: plpgsql
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `nome`: VARCHAR(200) NOT NULL
-        - `descricao`: TEXT
-        - `cnpj`: VARCHAR(20) UNIQUE NOT NULL
-        - `categoria_principal`: VARCHAR(100)
-        - `tempo_medio_preparo`: INT
-        - `taxa_entrega`: NUMERIC(10,2) DEFAULT 0
-        - `status`: status_mercado DEFAULT 'aberto'
-        - `ativo`: BOOLEAN DEFAULT TRUE
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **Trigger**: set_timestamp BEFORE UPDATE
+## Detalhamento das Tabelas
 
-- **representantes_legais**: Armazena informações dos representantes legais dos mercados.
+### usuarios:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `mercado_id`: INT UNIQUE NOT NULL
-        - `nome`: VARCHAR(100) NOT NULL
-        - `cpf`: VARCHAR(14) UNIQUE NOT NULL
-        - `data_nascimento`: DATE
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
+Armazena informações dos clientes e outros tipos de usuários, como administradores.
 
-- **promocoes**: Registra promoções de mercados ou produtos específicos.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `mercado_id`: INT
-        - `produto_id`: INT
-        - `nome`: VARCHAR(100) NOT NULL
-        - `descricao`: TEXT
-        - `desconto_percentual`: NUMERIC(5,2)
-        - `desconto_valor`: NUMERIC(10,2)
-        - `data_inicio`: DATE NOT NULL
-        - `data_fim`: DATE NOT NULL
-        - `limite_uso`: INT DEFAULT 1
-        - `ativo`: BOOLEAN DEFAULT TRUE
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id)
-        - **FK**: FOREIGN KEY (produto_id) REFERENCES produtos(id)
+- `id`: SERIAL PRIMARY KEY
+- `nome`: VARCHAR(100) NOT NULL
+- `email`: VARCHAR(255) UNIQUE NOT NULL
+- `senha_hash`: VARCHAR(255) NOT NULL
+- `tipo`: tipo_usuario DEFAULT 'cliente'
+- `data_nascimento`: DATE
+- `ativo`: BOOLEAN DEFAULT TRUE
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- `updated_at`: TIMESTAMPTZ DEFAULT NOW()
 
-- **endereco_mercado**: Endereços cadastrados pelos mercados.
+### endereco_usuario:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `mercado_id`: INT NOT NULL
-        - `rua`: VARCHAR(255) NOT NULL
-        - `numero`: VARCHAR(20)
-        - `complemento`: VARCHAR(100)
-        - `bairro`: VARCHAR(100) NOT NULL
-        - `cidade`: VARCHAR(100) NOT NULL
-        - `estado`: VARCHAR(50) NOT NULL
-        - `cep`: VARCHAR(20) NOT NULL
-        - `latitude`: NUMERIC(10,8)
-        - `longitude`: NUMERIC(11,8)
-        - `principal`: BOOLEAN DEFAULT FALSE
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
+Endereços cadastrados pelos usuários.
 
-- **menus**: Armazena os menus dos mercados.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `mercado_id`: INT NOT NULL
-        - `nome`: VARCHAR(100) NOT NULL
-        - `descricao`: TEXT
-        - `ativo`: BOOLEAN DEFAULT TRUE
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
+- `id`: SERIAL PRIMARY KEY
+- `usuario_id`: INT NOT NULL
+- `rua`: VARCHAR(255) NOT NULL
+- `numero`: VARCHAR(20)
+- `complemento`: VARCHAR(100)
+- `bairro`: VARCHAR(100) NOT NULL
+- `cidade`: VARCHAR(100) NOT NULL
+- `estado`: VARCHAR(50) NOT NULL
+- `cep`: VARCHAR(20) NOT NULL
+- `pais`: VARCHAR(50) DEFAULT 'Brasil'
+- `latitude`: NUMERIC(10,8)
+- `longitude`: NUMERIC(11,8)
+- `principal`: BOOLEAN DEFAULT FALSE
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 
-- **categorias_menu**: Categorias dos menus para organizar produtos.
+### sessao_usuario:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `menu_id`: INT
-        - `nome`: VARCHAR(100) NOT NULL
-        - `descricao`: VARCHAR(255)
-        - `ordem`: INT DEFAULT 0
-        - **FK**: FOREIGN KEY (menu_id) REFERENCES menus(id) ON DELETE SET NULL
+Armazena informações de sessões de login dos usuários.
 
-- **produtos**: Armazena informações dos produtos disponíveis nos menus.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `menu_id`: INT NOT NULL
-        - `categoria_id`: INT
-        - `nome`: VARCHAR(150) NOT NULL
-        - `descricao`: TEXT
-        - `preco`: NUMERIC(10,2) NOT NULL
-        - `tempo_preparo`: INT
-        - `disponivel`: BOOLEAN DEFAULT TRUE
-        - `imagem_url`: VARCHAR(500)
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (menu_id) REFERENCES menus(id) ON DELETE CASCADE
-        - **FK**: FOREIGN KEY (categoria_id) REFERENCES categorias_menu(id)
+- `id`: SERIAL PRIMARY KEY
+- `usuario_id`: INT NOT NULL
+- `token`: VARCHAR(255) UNIQUE NOT NULL
+- `expiracao`: TIMESTAMPTZ NOT NULL
+- `dispositivo`: VARCHAR(100)
+- `ip_address`: VARCHAR(45)
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 
-- **carrinho_usuario**: Itens temporários no carrinho do usuário.
+### mercados:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `usuario_id`: INT NOT NULL
-        - `produto_id`: INT NOT NULL
-        - `quantidade`: INT DEFAULT 1
-        - `observacoes`: TEXT
-        - `preco_unitario`: NUMERIC(10,2) NOT NULL
-        - `subtotal`: NUMERIC(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
-        - **FK**: FOREIGN KEY (produto_id) REFERENCES produtos(id)
-        - **Trigger**: set_timestamp BEFORE UPDATE
+Armazena informações dos mercados cadastrados na plataforma.
 
-- **pedidos**: Registra os pedidos realizados pelos usuários.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `usuario_id`: INT NOT NULL
-        - `mercado_id`: INT NOT NULL
-        - `numero_pedido`: VARCHAR(50) UNIQUE NOT NULL
-        - `status`: status_pedido DEFAULT 'pendente'
-        - `total`: NUMERIC(10,2) NOT NULL
-        - `frete`: NUMERIC(10,2) DEFAULT 0
-        - `desconto_aplicado`: NUMERIC(10,2) DEFAULT 0
-        - `observacoes`: TEXT
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE RESTRICT
-        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE RESTRICT
-        - **Trigger**: set_timestamp BEFORE UPDATE
+- `id`: SERIAL PRIMARY KEY
+- `nome`: VARCHAR(200) NOT NULL
+- `descricao`: TEXT
+- `cnpj`: VARCHAR(20) UNIQUE NOT NULL
+- `categoria_principal`: VARCHAR(100)
+- `tempo_medio_preparo`: INT
+- `taxa_entrega`: NUMERIC(10,2) DEFAULT 0
+- `status`: status_mercado DEFAULT 'aberto'
+- `ativo`: BOOLEAN DEFAULT TRUE
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- `updated_at`: TIMESTAMPTZ DEFAULT NOW()
+- Trigger: set_timestamp BEFORE UPDATE
 
-- **itens_pedido**: Itens incluídos em cada pedido.
+### representantes_legais:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `pedido_id`: INT NOT NULL
-        - `produto_id`: INT NOT NULL
-        - `quantidade`: INT NOT NULL
-        - `preco_unitario`: NUMERIC(10,2) NOT NULL
-        - `subtotal`: NUMERIC(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED
-        - `customizacoes`: JSONB
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
-        - **FK**: FOREIGN KEY (produto_id) REFERENCES produtos(id)
+Armazena informações dos representantes legais dos mercados.
 
-- **formas_pagamento**: Formas de pagamento disponíveis.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `nome`: VARCHAR(50) NOT NULL
-        - `codigo`: VARCHAR(20) UNIQUE
-        - `ativo`: BOOLEAN DEFAULT TRUE
+- `id`: SERIAL PRIMARY KEY
+- `mercado_id`: INT UNIQUE NOT NULL
+- `nome`: VARCHAR(100) NOT NULL
+- `cpf`: VARCHAR(14) UNIQUE NOT NULL
+- `data_nascimento`: DATE
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
 
-- **formas_pagamento_mercado**: Relaciona formas de pagamento aceitas por cada mercado.
+### promocoes:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `mercado_id`: INT NOT NULL
-        - `forma_pagamento_id`: INT NOT NULL
-        - **Constraint**: UNIQUE (mercado_id, forma_pagamento_id)
-        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
-        - **FK**: FOREIGN KEY (forma_pagamento_id) REFERENCES formas_pagamento(id) ON DELETE CASCADE
+Registra promoções de mercados ou produtos específicos.
 
-- **pagamentos**: Registra os pagamentos realizados para os pedidos.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `pedido_id`: INT NOT NULL
-        - `forma_pagamento_id`: INT NOT NULL
-        - `valor`: NUMERIC(10,2) NOT NULL
-        - `status`: status_pagamento DEFAULT 'pendente'
-        - `transacao_id`: VARCHAR(100)
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
-        - **FK**: FOREIGN KEY (forma_pagamento_id) REFERENCES formas_pagamento(id)
+- `id`: SERIAL PRIMARY KEY
+- `mercado_id`: INT
+- `produto_id`: INT
+- `nome`: VARCHAR(100) NOT NULL
+- `descricao`: TEXT
+- `desconto_percentual`: NUMERIC(5,2)
+- `desconto_valor`: NUMERIC(10,2)
+- `data_inicio`: DATE NOT NULL
+- `data_fim`: DATE NOT NULL
+- `limite_uso`: INT DEFAULT 1
+- `ativo`: BOOLEAN DEFAULT TRUE
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (mercado_id) REFERENCES mercados(id)
+- FK: FOREIGN KEY (produto_id) REFERENCES produtos(id)
 
-- **entregas**: Informações sobre a entrega dos pedidos.
+### endereco_mercado:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `pedido_id`: INT NOT NULL
-        - `status`: status_entrega DEFAULT 'agendado'
-        - `tempo_estimado`: INT
-        - `latitude_atual`: NUMERIC(10,8)
-        - `longitude_atual`: NUMERIC(11,8)
-        - `entregador_id`: INT
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - `updated_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
-        - **FK**: FOREIGN KEY (entregador_id) REFERENCES usuarios(id)
-        - **Trigger**: set_timestamp BEFORE UPDATE
+Endereços cadastrados pelos mercados.
 
-- **enderecos_entrega**: Endereços associados às entregas dos pedidos.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `pedido_id`: INT NOT NULL
-        - `usuario_id`: INT NOT NULL
-        - `rua`: VARCHAR(255) NOT NULL
-        - `numero`: VARCHAR(20)
-        - `complemento`: VARCHAR(100)
-        - `bairro`: VARCHAR(100) NOT NULL
-        - `cidade`: VARCHAR(100) NOT NULL
-        - `estado`: VARCHAR(50) NOT NULL
-        - `cep`: VARCHAR(20) NOT NULL
-        - `pais`: VARCHAR(50) DEFAULT 'Brasil'
-        - `latitude`: NUMERIC(10,8)
-        - `longitude`: NUMERIC(11,8)
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
-        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+- `id`: SERIAL PRIMARY KEY
+- `mercado_id`: INT NOT NULL
+- `rua`: VARCHAR(255) NOT NULL
+- `numero`: VARCHAR(20)
+- `complemento`: VARCHAR(100)
+- `bairro`: VARCHAR(100) NOT NULL
+- `cidade`: VARCHAR(100) NOT NULL
+- `estado`: VARCHAR(50) NOT NULL
+- `cep`: VARCHAR(20) NOT NULL
+- `latitude`: NUMERIC(10,8)
+- `longitude`: NUMERIC(11,8)
+- `principal`: BOOLEAN DEFAULT FALSE
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
 
-- **avaliacoes**: Avaliações dos pedidos e mercados.
+### menus:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `pedido_id`: INT NOT NULL
-        - `mercado_id`: INT NOT NULL
-        - `nota_estrelas`: INT CHECK (nota_estrelas BETWEEN 1 AND 5)
-        - `comentario`: TEXT
-        - `nota_entrega`: INT CHECK (nota_entrega BETWEEN 1 AND 5)
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
-        - **FK**: FOREIGN KEY (mercado_id) REFERENCES mercados(id)
+Armazena os menus dos mercados.
 
-- **contatos**: Tabela polimórfica para contatos de usuários, mercados e representantes.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `entidade_id`: INT NOT NULL
-        - `tipo_entidade`: tipo_entidade_contato NOT NULL
-        - `tipo_contato`: tipo_contato NOT NULL
-        - `valor`: VARCHAR(255) NOT NULL
-        - `principal`: BOOLEAN DEFAULT FALSE
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
-        - **Índice**: INDEX idx_entidade_tipo (entidade_id, tipo_entidade)
+- `id`: SERIAL PRIMARY KEY
+- `mercado_id`: INT NOT NULL
+- `nome`: VARCHAR(100) NOT NULL
+- `descricao`: TEXT
+- `ativo`: BOOLEAN DEFAULT TRUE
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
 
-- **imagens**: Tabela polimórfica para imagens de mercados, produtos e promoções.
+### categorias_menu:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `entidade_id`: INT NOT NULL
-        - `tipo_entidade`: tipo_entidade_imagem NOT NULL
-        - `url`: VARCHAR(500) NOT NULL
-        - `legenda`: VARCHAR(255)
-        - `ordem`: INT DEFAULT 0
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+Categorias dos menus para organizar produtos.
 
-- **notificacoes**: Armazena notificações enviadas aos usuários.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `usuario_id`: INT NOT NULL
-        - `titulo`: VARCHAR(200) NOT NULL
-        - `mensagem`: TEXT NOT NULL
-        - `tipo`: tipo_notificacao DEFAULT 'aviso'
-        - `lida`: BOOLEAN DEFAULT FALSE
-        - `data_envio`: TIMESTAMPTZ DEFAULT NOW()
-        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+- `id`: SERIAL PRIMARY KEY
+- `menu_id`: INT
+- `nome`: VARCHAR(100) NOT NULL
+- `descricao`: VARCHAR(255)
+- `ordem`: INT DEFAULT 0
+- FK: FOREIGN KEY (menu_id) REFERENCES menus(id) ON DELETE SET NULL
 
-- **cupons**: Registra cupons de desconto disponíveis.
+### produtos:
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `codigo`: VARCHAR(50) UNIQUE NOT NULL
-        - `desconto_percentual`: NUMERIC(5,2)
-        - `desconto_valor`: NUMERIC(10,2)
-        - `data_inicio`: DATE NOT NULL
-        - `data_fim`: DATE NOT NULL
-        - `limite_uso_total`: INT
-        - `uso_atual`: INT DEFAULT 0
-        - `minimo_pedido`: NUMERIC(10,2)
-        - `ativo`: BOOLEAN DEFAULT TRUE
-        - `created_at`: TIMESTAMPTZ DEFAULT NOW()
+Armazena informações dos produtos disponíveis nos menus.
 
-- **cupons_usuario**: Relaciona cupons disponíveis para cada usuário.
+**Campos:**
 
-    - **Campos**:
-        - `id`: SERIAL PRIMARY KEY
-        - `usuario_id`: INT NOT NULL
-        - `cupom_id`: INT NOT NULL
-        - `usos_restantes`: INT DEFAULT 1
-        - **Constraint**: UNIQUE (usuario_id, cupom_id)
-        - **FK**: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
-        - **FK**: FOREIGN KEY (cupom_id) REFERENCES cupons(id) ON DELETE CASCADE
+- `id`: SERIAL PRIMARY KEY
+- `menu_id`: INT NOT NULL
+- `categoria_id`: INT
+- `nome`: VARCHAR(150) NOT NULL
+- `descricao`: TEXT
+- `preco`: NUMERIC(10,2) NOT NULL
+- `tempo_preparo`: INT
+- `disponivel`: BOOLEAN DEFAULT TRUE
+- `imagem_url`: VARCHAR(500)
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (menu_id) REFERENCES menus(id) ON DELETE CASCADE
+- FK: FOREIGN KEY (categoria_id) REFERENCES categorias_menu(id)
 
-- **Índices**: Índices para otimização de consultas.
+### carrinho_usuario:
 
-    - **Índice**:
-        - `idx_entidade_tipo`: INDEX (entidade_id, tipo_entidade) ON contatos
+Itens temporários no carrinho do usuário.
 
-- **Triggers**: Gatilhos para atualizar automaticamente o campo `updated_at`.
+**Campos:**
 
-    - **Triggers**:
-        - `set_timestamp` ON usuarios BEFORE UPDATE
-        - `set_timestamp` ON carrinho_usuario BEFORE UPDATE
-        - `set_timestamp` ON mercados BEFORE UPDATE
-        - `set_timestamp` ON pedidos BEFORE UPDATE
-        - `set_timestamp` ON entregas BEFORE UPDATE
-        - **Função**: EXECUTE PROCEDURE trigger_set_timestamp()
+- `id`: SERIAL PRIMARY KEY
+- `usuario_id`: INT NOT NULL
+- `produto_id`: INT NOT NULL
+- `quantidade`: INT DEFAULT 1
+- `observacoes`: TEXT
+- `preco_unitario`: NUMERIC(10,2) NOT NULL
+- `subtotal`: NUMERIC(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- `updated_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+- FK: FOREIGN KEY (produto_id) REFERENCES produtos(id)
+- Trigger: set_timestamp BEFORE UPDATE
 
-## 3\. Diagrama ER - Modelo do Banco de Dados
+### pedidos:
 
-Abaixo está um diagrama ER feito para modelar o banco de dados. Foi usado o diagrama UML de Entidade-Relacionamento, especificando a cardinalidade/muliplicidade.
+Registra os pedidos realizados pelos usuários.
 
-## 4\. Código SQL
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `usuario_id`: INT NOT NULL
+- `mercado_id`: INT NOT NULL
+- `numero_pedido`: VARCHAR(50) UNIQUE NOT NULL
+- `status`: status_pedido DEFAULT 'pendente'
+- `total`: NUMERIC(10,2) NOT NULL
+- `frete`: NUMERIC(10,2) DEFAULT 0
+- `desconto_aplicado`: NUMERIC(10,2) DEFAULT 0
+- `observacoes`: TEXT
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- `updated_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE RESTRICT
+- FK: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE RESTRICT
+- Trigger: set_timestamp BEFORE UPDATE
+
+### itens_pedido:
+
+Itens incluídos em cada pedido.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `pedido_id`: INT NOT NULL
+- `produto_id`: INT NOT NULL
+- `quantidade`: INT NOT NULL
+- `preco_unitario`: NUMERIC(10,2) NOT NULL
+- `subtotal`: NUMERIC(10,2) GENERATED ALWAYS AS (quantidade * preco_unitario) STORED
+- `customizacoes`: JSONB
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+- FK: FOREIGN KEY (produto_id) REFERENCES produtos(id)
+
+### formas_pagamento:
+
+Formas de pagamento disponíveis.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `nome`: VARCHAR(50) NOT NULL
+- `codigo`: VARCHAR(20) UNIQUE
+- `ativo`: BOOLEAN DEFAULT TRUE
+
+### formas_pagamento_mercado:
+
+Relaciona formas de pagamento aceitas por cada mercado.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `mercado_id`: INT NOT NULL
+- `forma_pagamento_id`: INT NOT NULL
+- Constraint: UNIQUE (mercado_id, forma_pagamento_id)
+- FK: FOREIGN KEY (mercado_id) REFERENCES mercados(id) ON DELETE CASCADE
+- FK: FOREIGN KEY (forma_pagamento_id) REFERENCES formas_pagamento(id) ON DELETE CASCADE
+
+### pagamentos:
+
+Registra os pagamentos realizados para os pedidos.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `pedido_id`: INT NOT NULL
+- `forma_pagamento_id`: INT NOT NULL
+- `valor`: NUMERIC(10,2) NOT NULL
+- `status`: status_pagamento DEFAULT 'pendente'
+- `transacao_id`: VARCHAR(100)
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+- FK: FOREIGN KEY (forma_pagamento_id) REFERENCES formas_pagamento(id)
+
+### entregas:
+
+Informações sobre a entrega dos pedidos.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `pedido_id`: INT NOT NULL
+- `status`: status_entrega DEFAULT 'agendado'
+- `tempo_estimado`: INT
+- `latitude_atual`: NUMERIC(10,8)
+- `longitude_atual`: NUMERIC(11,8)
+- `entregador_id`: INT
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- `updated_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+- FK: FOREIGN KEY (entregador_id) REFERENCES usuarios(id)
+- Trigger: set_timestamp BEFORE UPDATE
+
+### enderecos_entrega:
+
+Endereços associados às entregas dos pedidos.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `pedido_id`: INT NOT NULL
+- `usuario_id`: INT NOT NULL
+- `rua`: VARCHAR(255) NOT NULL
+- `numero`: VARCHAR(20)
+- `complemento`: VARCHAR(100)
+- `bairro`: VARCHAR(100) NOT NULL
+- `cidade`: VARCHAR(100) NOT NULL
+- `estado`: VARCHAR(50) NOT NULL
+- `cep`: VARCHAR(20) NOT NULL
+- `pais`: VARCHAR(50) DEFAULT 'Brasil'
+- `latitude`: NUMERIC(10,8)
+- `longitude`: NUMERIC(11,8)
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+- FK: FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+
+### avaliacoes:
+
+Avaliações dos pedidos e mercados.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `pedido_id`: INT NOT NULL
+- `mercado_id`: INT NOT NULL
+- `nota_estrelas`: INT CHECK (nota_estrelas BETWEEN 1 AND 5)
+- `comentario`: TEXT
+- `nota_entrega`: INT CHECK (nota_entrega BETWEEN 1 AND 5)
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE
+- FK: FOREIGN KEY (mercado_id) REFERENCES mercados(id)
+
+### contatos:
+
+Tabela polimórfica para contatos de usuários, mercados e representantes.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `entidade_id`: INT NOT NULL
+- `tipo_entidade`: tipo_entidade_contato NOT NULL
+- `tipo_contato`: tipo_contato NOT NULL
+- `valor`: VARCHAR(255) NOT NULL
+- `principal`: BOOLEAN DEFAULT FALSE
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+- Índice: INDEX idx_entidade_tipo (entidade_id, tipo_entidade)
+
+### imagens:
+
+Tabela polimórfica para imagens de mercados, produtos e promoções.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `entidade_id`: INT NOT NULL
+- `tipo_entidade`: tipo_entidade_imagem NOT NULL
+- `url`: VARCHAR(500) NOT NULL
+- `legenda`: VARCHAR(255)
+- `ordem`: INT DEFAULT 0
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+
+### notificacoes:
+
+Armazena notificações enviadas aos usuários.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `usuario_id`: INT NOT NULL
+- `titulo`: VARCHAR(200) NOT NULL
+- `mensagem`: TEXT NOT NULL
+- `tipo`: tipo_notificacao DEFAULT 'aviso'
+- `lida`: BOOLEAN DEFAULT FALSE
+- `data_envio`: TIMESTAMPTZ DEFAULT NOW()
+- FK: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+
+### cupons:
+
+Registra cupons de desconto disponíveis.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `codigo`: VARCHAR(50) UNIQUE NOT NULL
+- `desconto_percentual`: NUMERIC(5,2)
+- `desconto_valor`: NUMERIC(10,2)
+- `data_inicio`: DATE NOT NULL
+- `data_fim`: DATE NOT NULL
+- `limite_uso_total`: INT
+- `uso_atual`: INT DEFAULT 0
+- `minimo_pedido`: NUMERIC(10,2)
+- `ativo`: BOOLEAN DEFAULT TRUE
+- `created_at`: TIMESTAMPTZ DEFAULT NOW()
+
+### cupons_usuario:
+
+Relaciona cupons disponíveis para cada usuário.
+
+**Campos:**
+
+- `id`: SERIAL PRIMARY KEY
+- `usuario_id`: INT NOT NULL
+- `cupom_id`: INT NOT NULL
+- `usos_restantes`: INT DEFAULT 1
+- Constraint: UNIQUE (usuario_id, cupom_id)
+- FK: FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+- FK: FOREIGN KEY (cupom_id) REFERENCES cupons(id) ON DELETE CASCADE
+
+## Índices e Triggers
+
+### Índices:
+
+Índices para otimização de consultas.
+
+**Índice:**
+
+- `idx_entidade_tipo`: INDEX (entidade_id, tipo_entidade) ON contatos
+
+### Triggers:
+
+Gatilhos para atualizar automaticamente o campo `updated_at`.
+
+**Triggers:**
+
+- `set_timestamp` ON usuarios BEFORE UPDATE
+- `set_timestamp` ON carrinho_usuario BEFORE UPDATE
+- `set_timestamp` ON mercados BEFORE UPDATE
+- `set_timestamp` ON pedidos BEFORE UPDATE
+- `set_timestamp` ON entregas BEFORE UPDATE
+- Função: EXECUTE PROCEDURE trigger_set_timestamp()
+
+## Diagrama de Entidade-Relacionamento
+
+Abaixo está um diagrama ER feito para modelar o banco de dados. Foi usado o diagrama UML de Entidade-Relacionamento, especificando a cardinalidade/multiplicidade.
+
+## Script SQL Completo
 
 ```sql
 -- No PostgreSQL, a criação e exclusão de bancos de dados geralmente são feitas fora do script.
@@ -421,8 +515,8 @@ CREATE TYPE tipo_notificacao AS ENUM('pedido', 'promocao', 'aviso');
 CREATE OR REPLACE FUNCTION trigger_set_timestamp()
 RETURNS TRIGGER AS $$
 BEGIN
-  NEW.updated_at = NOW();
-  RETURN NEW;
+    NEW.updated_at = NOW();
+    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -773,12 +867,10 @@ CREATE TABLE cupons_usuario (
     CONSTRAINT unique_user_cupom UNIQUE (usuario_id, cupom_id)
 );
 
-
 -- -----------------------------------------------------
 -- CRIAÇÃO DOS ÍNDICES
 -- -----------------------------------------------------
 CREATE INDEX idx_entidade_tipo ON contatos(entidade_id, tipo_entidade);
-
 
 -- -----------------------------------------------------
 -- CRIAÇÃO DOS GATILHOS (TRIGGERS) PARA O CAMPO updated_at
@@ -807,7 +899,6 @@ CREATE TRIGGER set_timestamp
 BEFORE UPDATE ON entregas
 FOR EACH ROW
 EXECUTE PROCEDURE trigger_set_timestamp();
-
 
 -- -----------------------------------------------------
 -- ADICIONANDO AS CONSTRAINTS FOREIGN KEY
@@ -843,21 +934,21 @@ ALTER TABLE cupons_usuario ADD CONSTRAINT fk_cupons_usuario_cupons FOREIGN KEY (
 ALTER TABLE notificacoes ADD CONSTRAINT fk_notificacoes_usuarios FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE;
 ```
 
-## 5\. Considerações de Implementação
+## Considerações Técnicas
 
-  - **Normalização**: O esquema segue a 3ª Forma Normal (3NF) para evitar redundâncias, com tabelas genéricas como `contatos` e `imagens` para maior eficiência.
-  - **Integridade**: Chaves estrangeiras (FK) com `ON DELETE CASCADE` ou `RESTRICT` garantem consistência. Índices em campos de busca (ex.: `status`, `numero_pedido`) otimizam performance.
-  - **Escalabilidade**: Tabelas como `pedidos` e `entregas` suportam partições por data (ex.: por mês) para grandes volumes. JSON em `itens_pedido.customizacoes` permite flexibilidade.
-  - **Alinhamento com a Aplicação**: Suporta todas as telas descritas (Home, Carrinho, Checkout, Status de Entrega, Notificações) com campos como `latitude`/`longitude` para mapas e `status` para rastreamento em tempo real.
-  - **Ferramentas**: Recomenda-se usar ferramentas como **Draw.io** (mencionada na documentação) para diagramas ER, integrando com o fluxo de desenvolvimento.
+- **Normalização:** O esquema segue a 3ª Forma Normal (3NF) para evitar redundâncias, com tabelas genéricas como `contatos` e `imagens` para maior eficiência.
+- **Integridade:** Chaves estrangeiras (FK) com `ON DELETE CASCADE` ou `RESTRICT` garantem consistência. Índices em campos de busca (ex.: `status`, `numero_pedido`) otimizam performance.
+- **Escalabilidade:** Tabelas como `pedidos` e `entregas` suportam partições por data (ex.: por mês) para grandes volumes. JSON em `itens_pedido.customizacoes` permite flexibilidade.
+- **Alinhamento com a Aplicação:** Suporta todas as telas descritas (Home, Carrinho, Checkout, Status de Entrega, Notificações) com campos como `latitude`/`longitude` para mapas e `status` para rastreamento em tempo real.
+- **Ferramentas:** Recomenda-se usar ferramentas como Draw.io (mencionada na documentação) para diagramas ER, integrando com o fluxo de desenvolvimento.
 
-## 6\. Ferramentas
+## Ferramentas Recomendadas
 
-  - **MySQL Workbench**: Para modelagem, criação de scripts SQL e migrations.
-  - **Draw.io**: Para diagramas ER, integrado com Google Drive para colaboração.
-  - **PHP com PDO**: Para conexão segura com o banco no back-end (recomenda-se Laravel para migrations).
+- MySQL Workbench: Para modelagem, criação de scripts SQL e migrations.
+- Draw.io: Para diagramas ER, integrado com Google Drive para colaboração.
+- PHP com PDO: Para conexão segura com o banco no back-end (recomenda-se Laravel para migrations).
 
------
+---
 
-**Última atualização**: 29/09/2025  
-**Responsável**: Hugo Otávio
+**Última atualização:** 29/09/2025  
+**Responsável:** Hugo Otávio
