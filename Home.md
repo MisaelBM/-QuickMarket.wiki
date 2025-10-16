@@ -1,4 +1,5 @@
-# 1\. Introdução
+
+# 1. Introdução
 
 O QuickMarket é uma plataforma de delivery de comida inspirada no iFood, projetada para conectar clientes a **mercados** locais, permitindo pedidos online, rastreamento de entregas e integração com métodos de pagamento digitais. O objetivo é oferecer uma experiência fluida para usuários finais (clientes), estabelecimentos comerciais (**mercados**) e administradores, com foco em escalabilidade, segurança e usabilidade. Este projeto é desenvolvido por uma equipe de desenvolvedores, com documentação centralizada no [[GitHub Wiki](https://github.com/MisaelBM/-QuickMarket/wiki)](https://github.com/MisaelBM/-QuickMarket/wiki).
 
