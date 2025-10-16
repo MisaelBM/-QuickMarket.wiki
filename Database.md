@@ -10,6 +10,10 @@ Utilizaremos o Supabase como SGBDR, que utiliza o PostgreSQL, devido à sua conf
 
 As tabelas foram projetadas para cobrir o fluxo completo da aplicação, desde o cadastro de usuários e mercados até o processamento de pedidos, pagamentos e entregas. Abaixo, listamos as tabelas com seus respectivos campos e relacionamentos, seguindo práticas de normalização (3NF) e integridade referencial via chaves estrangeiras (FK). Campos comuns como `created_at` e `updated_at` (TIMESTAMP) são incluídos para auditoria.
 
+## Diagrama de Casos de Uso
+
+<img width="740" height="497" alt="image" src="https://github.com/user-attachments/assets/3c3d9b64-55f9-43a6-bba7-719e888b7865" />
+
 ## Comandos Iniciais
 
 ### Comandos iniciais:
