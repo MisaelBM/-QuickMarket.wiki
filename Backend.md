@@ -42,6 +42,9 @@ Pastas principais:
   }
 }
 ```
+## Diagrama de Classes UML
+
+<img width="976" height="680" alt="image" src="https://github.com/user-attachments/assets/812ce4df-0ce4-4455-9d9f-e8a2ba76693d" />
 
 ## Arquitetura Interna
 
