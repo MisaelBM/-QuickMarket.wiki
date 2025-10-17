@@ -1,6 +1,6 @@
 # Introdução
 
-O back-end do QuickMarket é um serviço em PHP responsável por autenticação, catálogos de mercados, carrinho, pedidos, cupons e avaliações. Ele expõe uma API HTTP simples baseada em rotas, com retorno JSON e integração a MySQL via PDO. Esta documentação segue a organização do Wiki oficial e referencia seus conceitos onde aplicável.
+O back-end do QuickMarket é um serviço em PHP responsável por autenticação, catálogos de mercados, carrinho, pedidos, cupons e avaliações. Ele expõe uma API HTTP simples baseada em rotas, com retorno JSON e integração ao Supabase via biblioteca embutida. Esta documentação segue a organização do Wiki oficial e referencia seus conceitos onde aplicável.
 
 **Referência:** [[Wiki do projeto](https://github.com/MisaelBM/-QuickMarket/wiki)](https://github.com/MisaelBM/-QuickMarket/wiki)
 
@@ -9,7 +9,7 @@ O back-end do QuickMarket é um serviço em PHP responsável por autenticação,
 - **Linguagem:** PHP 8+
 - **Roteamento:** Implementação própria (`App\Routes\Route`)
 - **Autoload:** Composer (PSR-4)
-- **Banco de Dados:** MySQL 8 (via PDO)
+- **Banco de Dados:** Supabase (Postgre)
 - **Seed de dados:** script PHP com Faker
 
 ## Estrutura de Pastas
@@ -69,7 +69,7 @@ public function json($data, int $status = 200): void
 
 ## Banco de Dados
 
-- Conexão via `PDO` com atributos de erro e fetch mode configurados.
+- Conexão com atributos de erro e fetch mode configurados.
 - Variáveis de ambiente esperadas: `DB_HOST`, `DB_NAME`, `DB_USER`/`DB_USERNAME`, `DB_PASS`/`DB_PASSWORD`, `DB_CHARSET`.
 - Script de seed utiliza Faker para dados de desenvolvimento.
 
